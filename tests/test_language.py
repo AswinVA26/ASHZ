@@ -28,6 +28,9 @@ class LanguageTests(unittest.TestCase):
     def test_string(self):
         self.assertEqual(execute('show "hello";'), "hello\n")
 
+    def test_string_escape_sequences(self):
+        self.assertEqual(execute('show "line\\nquote: \\"";'), 'line\\nquote: "\n')
+
     def test_operator_precedence(self):
         self.assertEqual(execute("let x = 2 + 3 * 4; show x;"), "14\n")
 
