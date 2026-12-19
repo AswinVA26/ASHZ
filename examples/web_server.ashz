@@ -1,0 +1,23 @@
+// Start with: python ashz.py run examples/web_server.ashz
+// Then open http://127.0.0.1:8080 in your browser.
+
+fun handle(request) {
+    if (request["path"] == "/") {
+        return {
+            "status": 200,
+            "headers": {"Content-Type": "text/html; charset=utf-8"},
+            "body": "<h1>Hello from ASHZ</h1><p>Your first ASHZ web server is running.</p>"
+        };
+    }
+
+    if (request["path"] == "/api/health") {
+        return {
+            "status": 200,
+            "body": {"ok": true, "language": "ASHZ"}
+        };
+    }
+
+    return {"status": 404, "body": "Not found"};
+}
+
+serve(8080, handle);
