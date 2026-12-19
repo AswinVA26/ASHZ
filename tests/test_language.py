@@ -312,6 +312,38 @@ show number("42");
             BytecodeVM().run(BytecodeCompiler().compile(program))
         self.assertEqual(output.getvalue(), "2\\n3\\n8\\nASHZ\\nA-B\\narray\\n42\\n")
 
+    def test_bytecode_vm_typed_variables_and_assignments(self):
+        source = 'let score: number = 10; score = score + 2; let label: string = "ASHZ"; show score; show label;'
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            BytecodeVM().run(BytecodeCompiler().compile(program))
+        self.assertEqual(output.getvalue(), "12\\nASHZ\\n")
+
+    def test_bytecode_vm_rejects_wrong_typed_assignment(self):
+        program = Parser(Lexer('let score: number = 10; score = "wrong";').scan_tokens()).parse()
+        with self.assertRaises(RuntimeAshError):
+            BytecodeVM().run(BytecodeCompiler().compile(program))
+
+    def test_bytecode_vm_typed_function_parameters_and_return(self):
+        source = 'fun double(value: number): number { return value * 2; } show double(6);'
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            BytecodeVM().run(BytecodeCompiler().compile(program))
+        self.assertEqual(output.getvalue(), "12\\n")
+        bad = Parser(Lexer('fun bad(): number { return "no"; } bad();').scan_tokens()).parse()
+        with self.assertRaises(RuntimeAshError):
+            BytecodeVM().run(BytecodeCompiler().compile(bad))
+
+    def test_bytecode_disassembler(self):
+        from ashzlang.bytecode import disassemble
+        program = Parser(Lexer('let answer = 42; show answer;').scan_tokens()).parse()
+        listing = disassemble(BytecodeCompiler().compile(program))
+        self.assertIn("CONST 42", listing)
+        self.assertIn("PRINT", listing)
+        self.assertTrue(listing.endswith("HALT"))
+
     def test_bytecode_vm_rejects_unsupported_language_features(self):
         program = Parser(Lexer('if (true) show "yes";').scan_tokens()).parse()
         with self.assertRaises(RuntimeAshError):
