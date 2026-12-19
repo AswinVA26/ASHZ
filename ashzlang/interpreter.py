@@ -2,6 +2,9 @@ from .ast_nodes import *
 from .tokens import TokenType
 from .errors import RuntimeAshError
 import time
+import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import urlsplit, parse_qs
 
 
 class Environment:
@@ -49,6 +52,79 @@ class Interpreter:
         self.environment.define("str",NativeFunction("str",1,self._stringify))
         self.environment.define("number",NativeFunction("number",1,self._to_number))
         self.environment.define("clock",NativeFunction("clock",0,lambda: time.time()))
+        self.environment.define("serve",NativeFunction("serve",2,self._serve))
+
+    def _serve(self, port, handler):
+        """Start a single-process development HTTP server."""
+        if not self._is_number(port) or int(port) != port or not 1 <= port <= 65535:
+            raise RuntimeAshError("serve() expects a valid TCP port between 1 and 65535.")
+        if not isinstance(handler, UserFunction):
+            raise RuntimeAshError("serve() expects an ASHZ function as its request handler.")
+
+        interpreter = self
+
+        class RequestHandler(BaseHTTPRequestHandler):
+            def _handle(self):
+                parsed = urlsplit(self.path)
+                length = int(self.headers.get("Content-Length", "0") or 0)
+                raw_body = self.rfile.read(length).decode("utf-8", errors="replace") if length else ""
+                request = {
+                    "method": self.command,
+                    "path": parsed.path or "/",
+                    "query": {key: values[0] if len(values) == 1 else values
+                              for key, values in parse_qs(parsed.query, keep_blank_values=True).items()},
+                    "headers": {key.lower(): value for key, value in self.headers.items()},
+                    "body": raw_body,
+                }
+                try:
+                    response = handler.call(interpreter, [request])
+                    if not isinstance(response, dict):
+                        raise RuntimeAshError("HTTP handler must return a response map.")
+                    status = response.get("status", 200)
+                    body = response.get("body", "")
+                    headers = response.get("headers", {})
+                    if not isinstance(status, int) or not 100 <= status <= 599:
+                        raise RuntimeAshError("HTTP response status must be an integer from 100 to 599.")
+                    if not isinstance(headers, dict):
+                        raise RuntimeAshError("HTTP response headers must be a map.")
+                    if isinstance(body, (dict, list)):
+                        body = json.dumps(body, ensure_ascii=False)
+                        headers.setdefault("Content-Type", "application/json; charset=utf-8")
+                    else:
+                        body = interpreter._stringify(body)
+                        headers.setdefault("Content-Type", "text/plain; charset=utf-8")
+                    payload = body.encode("utf-8")
+                    self.send_response(status)
+                    for key, value in headers.items():
+                        self.send_header(str(key), str(value))
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.end_headers()
+                    if self.command != "HEAD":
+                        self.wfile.write(payload)
+                except Exception as exc:
+                    payload = ("ASHZ server error: " + str(exc)).encode("utf-8")
+                    self.send_response(500)
+                    self.send_header("Content-Type", "text/plain; charset=utf-8")
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.end_headers()
+                    self.wfile.write(payload)
+
+            do_GET = _handle
+            do_POST = _handle
+            do_PUT = _handle
+            do_PATCH = _handle
+            do_DELETE = _handle
+            do_HEAD = _handle
+            do_OPTIONS = _handle
+
+            def log_message(self, format, *args):
+                print("[ASHZ HTTP]", format % args)
+
+        print(f"ASHZ development server listening on http://127.0.0.1:{int(port)}")
+        try:
+            HTTPServer(("127.0.0.1", int(port)), RequestHandler).serve_forever()
+        except OSError as exc:
+            raise RuntimeAshError(f"Could not start HTTP server: {exc}")
 
     def _length(self,value):
         if isinstance(value,(str,list,dict)): return len(value)
