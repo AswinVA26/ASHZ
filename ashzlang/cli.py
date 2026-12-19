@@ -4,6 +4,7 @@ from pathlib import Path
 
 from .errors import ASHZError
 from .interpreter import Interpreter
+from .bytecode import BytecodeCompiler, BytecodeVM
 from .lexer import Lexer
 from .parser import Parser
 
@@ -13,11 +14,15 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="Run an ASHZ source file")
     run.add_argument("file", type=Path)
+    run.add_argument("--engine", choices=("interpreter", "vm"), default="interpreter", help="Execution engine (VM supports the documented core subset)")
     args = parser.parse_args()
     try:
         source = args.file.read_text(encoding="utf-8")
         program = Parser(Lexer(source).scan_tokens()).parse()
-        Interpreter(module_dir=args.file.resolve().parent).interpret(program)
+        if args.engine == "vm":
+            BytecodeVM().run(BytecodeCompiler().compile(program))
+        else:
+            Interpreter(module_dir=args.file.resolve().parent).interpret(program)
         return 0
     except (OSError, ASHZError) as exc:
         print(f"ASHZ error: {exc}", file=sys.stderr)
