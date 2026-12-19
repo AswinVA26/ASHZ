@@ -14,7 +14,7 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="Run an ASHZ source file")
     run.add_argument("file", type=Path)
-    run.add_argument("--engine", choices=("interpreter", "vm"), default="interpreter", help="Execution engine (VM supports the documented core subset)")
+    run.add_argument("--engine", choices=("interpreter", "vm"), default="interpreter", help="Execution engine (VM supports control flow and collections; see README for limits)")
     args = parser.parse_args()
     try:
         source = args.file.read_text(encoding="utf-8")
