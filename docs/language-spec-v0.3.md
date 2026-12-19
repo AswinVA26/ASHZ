@@ -33,6 +33,12 @@ The `for (item in collection)` loop iterates array values, map keys or string ch
 - `str(value)`: convert a value to its display string.
 - `number(value)`: convert a numeric string or number to a number.
 - `clock()`: current Unix time in seconds.
+- `keys(map)`: return an array containing a map’s keys.
+- `values(map)`: return an array containing a map’s values.
+- `has(map, key)`: return whether a map contains a key.
+- `push(array, value)`: append a value and return the new array length.
+- `pop(array)`: remove and return the last array value; an empty array is an error.
+- `contains(collection, value)`: test membership in an array or string, or test key presence in a map.
 
 Built-ins require the exact number of arguments shown by their call behavior.
 
