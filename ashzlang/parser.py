@@ -28,15 +28,17 @@ class Parser:
     def _function(self):
         name=self._consume(TokenType.IDENTIFIER,"Expected function name.")
         self._consume(TokenType.LEFT_PAREN,"Expected '(' after function name.")
-        params=[]
+        params=[]; param_types=[]
         if not self._check(TokenType.RIGHT_PAREN):
             while True:
                 if len(params)>=255: raise self._error(self._peek(),"Maximum 255 parameters.")
                 params.append(self._consume(TokenType.IDENTIFIER,"Expected parameter name."))
+                param_types.append(self._type_annotation() if self._match(TokenType.COLON) else None)
                 if not self._match(TokenType.COMMA): break
         self._consume(TokenType.RIGHT_PAREN,"Expected ')' after parameters.")
+        return_type=self._type_annotation() if self._match(TokenType.COLON) else None
         self._consume(TokenType.LEFT_BRACE,"Expected '{' before function body.")
-        return Function(name,params,self._block())
+        return Function(name,params,self._block(),param_types,return_type)
 
     def _statement(self):
         if self._match(TokenType.SHOW):
