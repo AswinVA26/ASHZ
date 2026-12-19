@@ -23,8 +23,11 @@ class Instruction:
 class VMFunction:
     name: str
     params: list
+    param_types: list
+    return_type: object
     entry: int
     closure: list
+    type_closure: list
 
 
 @dataclass
@@ -52,13 +55,9 @@ class BytecodeCompiler:
 
     def _statement(self, statement):
         if isinstance(statement, Let):
-            if statement.type_name is not None:
-                raise RuntimeAshError("The bytecode VM does not yet support typed declarations.")
             self._expression(statement.initializer)
-            self._emit("DEFINE", statement.name.lexeme)
+            self._emit("DEFINE", (statement.name.lexeme, statement.type_name.lexeme if statement.type_name else None))
         elif isinstance(statement, Function):
-            if statement.return_type or any(statement.param_types or []):
-                raise RuntimeAshError("The bytecode VM does not yet support typed function signatures.")
             skip = self._emit("JUMP", None)
             entry = len(self.code)
             for child in statement.body:
@@ -66,8 +65,10 @@ class BytecodeCompiler:
             self._emit("CONST", None)
             self._emit("RETURN")
             self._patch(skip, len(self.code))
-            self._emit("MAKE_FUNCTION", (statement.name.lexeme, [p.lexeme for p in statement.params], entry))
-            self._emit("DEFINE", statement.name.lexeme)
+            param_types = [t.lexeme if t else None for t in (statement.param_types or [None] * len(statement.params))]
+            return_type = statement.return_type.lexeme if statement.return_type else None
+            self._emit("MAKE_FUNCTION", (statement.name.lexeme, [p.lexeme for p in statement.params], param_types, return_type, entry))
+            self._emit("DEFINE", (statement.name.lexeme, None))
         elif isinstance(statement, Return):
             if statement.value is None:
                 self._emit("CONST", None)
@@ -179,6 +180,7 @@ class BytecodeVM:
     def __init__(self):
         self.stack = []
         self.scopes = [{}]
+        self.type_scopes = [{}]
         self._install_builtins()
 
     def _install_builtins(self):
@@ -214,6 +216,7 @@ class BytecodeVM:
     def run(self, code):
         self.stack = []
         self.scopes = [dict(self.builtins)]
+        self.type_scopes = [{}]
         self.iterators = []
         self.frames = []
         self.code = code
@@ -224,12 +227,21 @@ class BytecodeVM:
             op, arg = ins.opcode, ins.operand
             if op == "HALT": break
             if op == "CONST": self.stack.append(arg)
-            elif op == "DEFINE": self.scopes[-1][arg] = self._pop()
+            elif op == "DEFINE":
+                name, expected = arg if isinstance(arg, tuple) else (arg, None)
+                value = self._pop()
+                self._check_type(name, value, expected, 0)
+                self.scopes[-1][name] = value
+                if expected: self.type_scopes[-1][name] = expected
             elif op == "LOAD": self.stack.append(self._get(arg))
             elif op == "SET": self._set(arg, self._pop())
-            elif op == "ENTER_SCOPE": self.scopes.append({})
+            elif op == "ENTER_SCOPE":
+                self.scopes.append({})
+                self.type_scopes.append({})
             elif op == "EXIT_SCOPE":
-                if len(self.scopes) > 1: self.scopes.pop()
+                if len(self.scopes) > 1:
+                    self.scopes.pop()
+                    self.type_scopes.pop()
             elif op == "DUP":
                 if not self.stack: raise RuntimeAshError("Bytecode stack underflow.")
                 self.stack.append(self.stack[-1])
@@ -241,8 +253,8 @@ class BytecodeVM:
             elif op == "JUMP_IF_TRUE":
                 if self._truthy(self.stack[-1]): self.ip = arg
             elif op == "MAKE_FUNCTION":
-                name, params, entry = arg
-                self.stack.append(VMFunction(name, params, entry, list(self.scopes)))
+                name, params, param_types, return_type, entry = arg
+                self.stack.append(VMFunction(name, params, param_types, return_type, entry, list(self.scopes), list(self.type_scopes)))
             elif op == "CALL": self._call(arg[0], arg[1])
             elif op == "RETURN":
                 value = self._pop()
@@ -250,8 +262,12 @@ class BytecodeVM:
                 frame = self.frames.pop()
                 del self.stack[frame["stack_base"]:]
                 self.scopes = frame["scopes"]
+                self.type_scopes = frame["type_scopes"]
                 self.iterators = frame["iterators"]
                 self.ip = frame["ip"]
+                expected = frame["return_type"]
+                if expected:
+                    self._check_type(frame["function_name"], value, expected, frame["line"])
                 self.stack.append(value)
             elif op == "NEGATE":
                 value = self._pop(); self._number(value, 0); self.stack.append(-value)
@@ -310,8 +326,15 @@ class BytecodeVM:
             raise RuntimeAshError(f"Can only call functions at line {line}.")
         if len(args) != len(callee.params):
             raise RuntimeAshError(f"Function '{callee.name}' expected {len(callee.params)} arguments but got {len(args)} at line {line}.")
-        self.frames.append({"ip": self.ip, "scopes": self.scopes, "iterators": self.iterators, "stack_base": len(self.stack)})
-        self.scopes = list(callee.closure) + [dict(zip(callee.params, args))]
+        local = dict(zip(callee.params, args))
+        local_types = {}
+        for name, value, expected in zip(callee.params, args, callee.param_types):
+            if expected:
+                self._check_type(name, value, expected, line)
+                local_types[name] = expected
+        self.frames.append({"ip": self.ip, "scopes": self.scopes, "type_scopes": self.type_scopes, "iterators": self.iterators, "stack_base": len(self.stack), "return_type": callee.return_type, "function_name": callee.name, "line": line})
+        self.scopes = list(callee.closure) + [local]
+        self.type_scopes = list(callee.type_closure) + [local_types]
         self.iterators = []
         self.ip = callee.entry
 
@@ -321,11 +344,16 @@ class BytecodeVM:
         raise RuntimeAshError(f"Undefined variable '{name}'.")
 
     def _set(self, name, value):
-        for scope in reversed(self.scopes):
-            if name in scope:
-                scope[name] = value
+        for index in range(len(self.scopes) - 1, -1, -1):
+            if name in self.scopes[index]:
+                self._check_type(name, value, self.type_scopes[index].get(name), 0)
+                self.scopes[index][name] = value
                 return
         raise RuntimeAshError(f"Undefined variable '{name}'.")
+
+    def _check_type(self, name, value, expected, line):
+        if expected and expected != "any" and self._type_name(value) != expected:
+            raise RuntimeAshError(f"'{name}' expects {expected}, got {self._type_name(value)} at line {line}.")
 
     def _pop(self):
         if not self.stack: raise RuntimeAshError("Bytecode stack underflow.")
