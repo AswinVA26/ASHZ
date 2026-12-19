@@ -440,3 +440,12 @@ class BytecodeVM:
         if op == "EQ": return left == right
         if op == "NE": return left != right
         raise RuntimeAshError(f"Unknown bytecode instruction '{op}'.")
+
+def disassemble(code):
+    """Return a readable, stable listing of bytecode instructions."""
+    lines = []
+    width = max(1, len(str(max(0, len(code) - 1))))
+    for index, instruction in enumerate(code):
+        operand = "" if instruction.operand is None else " " + repr(instruction.operand)
+        lines.append(f"{index:0{width}d}  {instruction.opcode}{operand}")
+    return "\\n".join(lines)
