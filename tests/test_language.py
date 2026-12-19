@@ -129,7 +129,7 @@ show contains("ASHZ", "HZ");
 """
         self.assertEqual(
             execute(source),
-            '3\\n8\\n2\\n[name, version]\\n[ASHZ, 4]\\ntrue\\nfalse\\ntrue\\ntrue\\n'
+            '3\n8\n2\n[name, version]\n[ASHZ, 4]\ntrue\nfalse\ntrue\ntrue\n'
         )
 
     def test_collection_helpers_validate_types(self):
