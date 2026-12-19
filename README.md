@@ -2,7 +2,7 @@
 
 **ASHZ** is an experimental general-purpose programming language with its own syntax, lexer, recursive-descent parser, AST and interpreter. Python bootstraps the current implementation; Python is not the language users write.
 
-> Current milestone: v0.6.0 type annotations and runtime type checks (experimental). The runtime is a Python tree-walking interpreter, not yet a native compiler or production-ready language.
+> Current milestone: v0.7.0 bytecode VM foundations (experimental). The runtime is a Python tree-walking interpreter, not yet a native compiler or production-ready language.
 
 ## Requirements
 - Python 3.10+
