@@ -1,0 +1,14 @@
+// Variables and expressions
+let language = "ASHZ";
+let version = 0.1;
+let users = 2 + 3 * 4;
+
+show "Welcome to " + language;
+show "Prototype version: " + version;
+show "Expression result: " + users;
+
+if (users >= 10) {
+    show "The result is at least ten.";
+} else {
+    show "The result is below ten.";
+}
