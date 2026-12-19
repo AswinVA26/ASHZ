@@ -1,5 +1,9 @@
 import io
 import unittest
+import socket
+import threading
+import time
+from urllib.request import urlopen
 from contextlib import redirect_stdout
 
 from ashzlang.lexer import Lexer
@@ -53,6 +57,40 @@ class LanguageTests(unittest.TestCase):
 
     def test_for_in_and_len(self):
         self.assertEqual(execute("let a = [1, 2, 3]; let s = 0; for (n in a) { s = s + n; } show s; show len(a);"), "6\n3\n")
+
+    def test_http_server_routes_and_json(self):
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+
+        source = f'''
+fun handle(request) {{
+    if (request["path"] == "/health") {{
+        return {{"status": 200, "body": {{"ok": true, "language": "ASHZ"}}}};
+    }}
+    return {{"status": 404, "body": "missing"}};
+}}
+serve({port}, handle);
+'''
+        interpreter = Interpreter()
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        server_thread = threading.Thread(
+            target=interpreter.interpret, args=(program,), daemon=True
+        )
+        server_thread.start()
+
+        response = None
+        for _ in range(50):
+            try:
+                with urlopen(f"http://127.0.0.1:{port}/health", timeout=1) as result:
+                    response = result.read().decode("utf-8")
+                break
+            except OSError:
+                time.sleep(0.05)
+
+        self.assertIsNotNone(response, "ASHZ HTTP server did not start")
+        self.assertIn('"ok": true', response)
+        self.assertIn('"language": "ASHZ"', response)
 
     def test_type_and_number(self):
         self.assertEqual(execute('show type([1]); show number("42");'), "array\n42\n")
