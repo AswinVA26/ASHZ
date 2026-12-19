@@ -7,7 +7,9 @@
 - [x] v0.4 web foundation (experimental): localhost HTTP server, request/response maps, JSON response encoding and a runnable web example.
 - [ ] v0.4 web expansion: safe request limits, route helpers, JSON parsing, middleware, server lifecycle controls and production-grade concurrency/security.
 - [ ] v0.4: static type annotations, type checker, generics design and module system.
-- [ ] v0.5: bytecode instruction set, compiler, virtual machine, disassembler and performance benchmarks.
+- [x] v0.7: initial bytecode instruction set, compiler and experimental stack VM.
+- [x] v0.8: VM control flow, lexical scopes, arrays, maps, indexing and for-in iteration.
+- [ ] v0.9: VM functions, call frames, closures, built-in calls, typed declarations and disassembler.
 - [ ] v0.6: package manager, lockfile, standard library and cross-platform installer.
 - [ ] v0.7: language server, VS Code extension, debugger and documentation tooling.
 - [ ] v1.0: stable specification, compatibility guarantees, security review and release process.
