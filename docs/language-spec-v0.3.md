@@ -1,0 +1,43 @@
+# ASHZ Language Specification — Prototype 0.3
+
+This is the current experimental specification. The implementation and tests are authoritative where this document is unclear.
+
+## Values
+- Numbers (integer and floating-point)
+- Strings in double quotes
+- Booleans: `true`, `false`
+- Null-like value: `nil`
+- Arrays: `[value, value, ...]`
+- Maps: `{key: value, ...}`
+
+## Statements
+```ebnf
+variableDecl = "let" IDENTIFIER "=" expression ";" ;
+functionDecl = "fun" IDENTIFIER "(" parameters? ")" block ;
+forStatement = "for" "(" "let"? IDENTIFIER "in" expression ")" statement ;
+whileStatement = "while" "(" expression ")" statement ;
+```
+
+Semicolons may currently be omitted at statement endings. Blocks use braces.
+
+## Collections
+Arrays are ordered, mutable, zero-based sequences. Read and write elements using `items[index]`. The `+` operator concatenates two arrays.
+
+Maps store key/value pairs and support lookup and assignment using `data[key]`. Map keys must be hashable by the host runtime; current errors for unusual key types may be less polished than normal runtime errors.
+
+The `for (item in collection)` loop iterates array values, map keys or string characters. The loop variable is scoped to the loop.
+
+## Built-in functions
+- `len(value)`: length of a string, array or map.
+- `type(value)`: returns `number`, `string`, `boolean`, `nil`, `array`, `map` or `function`.
+- `str(value)`: convert a value to its display string.
+- `number(value)`: convert a numeric string or number to a number.
+- `clock()`: current Unix time in seconds.
+
+Built-ins require the exact number of arguments shown by their call behavior.
+
+## Functions and control flow
+Functions support named parameters, return values and recursion. `if`, `else`, `while`, and `for` are supported. Logical operators `and` and `or` short-circuit and return operand values.
+
+## Current limitations
+No classes, imports/modules, exceptions, async tasks, static type annotations, iterators as objects, native compilation or bytecode VM yet. The current interpreter is a Python bootstrap implementation.
