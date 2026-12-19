@@ -275,6 +275,43 @@ show profile["version"];
             BytecodeVM().run(BytecodeCompiler().compile(program))
         self.assertEqual(output.getvalue(), "false\\ntrue\\n")
 
+    def test_bytecode_vm_functions_recursion_and_closures(self):
+        source = """
+fun factorial(n) {
+    if (n <= 1) { return 1; }
+    return n * factorial(n - 1);
+}
+fun make_adder(base) {
+    fun add(value) { return base + value; }
+    return add;
+}
+let add_five = make_adder(5);
+show factorial(5);
+show add_five(7);
+"""
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            BytecodeVM().run(BytecodeCompiler().compile(program))
+        self.assertEqual(output.getvalue(), "120\\n12\\n")
+
+    def test_bytecode_vm_builtin_functions(self):
+        source = """
+let items = [2, 4];
+show len(items);
+show push(items, 8);
+show pop(items);
+show upper("ashz");
+show join("-", ["A", "B"]);
+show type(items);
+show number("42");
+"""
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            BytecodeVM().run(BytecodeCompiler().compile(program))
+        self.assertEqual(output.getvalue(), "2\\n3\\n8\\nASHZ\\nA-B\\narray\\n42\\n")
+
     def test_bytecode_vm_rejects_unsupported_language_features(self):
         program = Parser(Lexer('if (true) show "yes";').scan_tokens()).parse()
         with self.assertRaises(RuntimeAshError):
