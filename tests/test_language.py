@@ -113,6 +113,33 @@ show json_stringify(data);
         with self.assertRaises(RuntimeAshError):
             Interpreter().interpret(program)
 
+    def test_collection_helpers(self):
+        source = """
+let items = [3, 5];
+show push(items, 8);
+show pop(items);
+show len(items);
+let profile = {"name": "ASHZ", "version": 4};
+show keys(profile);
+show values(profile);
+show has(profile, "name");
+show contains(profile, "missing");
+show contains(items, 3);
+show contains("ASHZ", "HZ");
+"""
+        self.assertEqual(
+            execute(source),
+            '3\\n8\\n2\\n[name, version]\\n[ASHZ, 4]\\ntrue\\nfalse\\ntrue\\ntrue\\n'
+        )
+
+    def test_collection_helpers_validate_types(self):
+        program = Parser(Lexer('show push("no", 1);').scan_tokens()).parse()
+        with self.assertRaises(RuntimeAshError):
+            Interpreter().interpret(program)
+        program = Parser(Lexer('show pop([]);').scan_tokens()).parse()
+        with self.assertRaises(RuntimeAshError):
+            Interpreter().interpret(program)
+
     def test_type_and_number(self):
         self.assertEqual(execute('show type([1]); show number("42");'), "array\n42\n")
 
