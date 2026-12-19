@@ -3,6 +3,8 @@ import unittest
 import socket
 import threading
 import time
+import tempfile
+from pathlib import Path
 from urllib.request import urlopen
 from contextlib import redirect_stdout
 
@@ -166,6 +168,26 @@ show sqrt(81);
             program = Parser(Lexer(source).scan_tokens()).parse()
             with self.assertRaises(RuntimeAshError):
                 Interpreter().interpret(program)
+
+    def test_relative_module_imports_and_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "shared.ashz").write_text(
+                'show "loaded"; fun greet(name) { return "Hello " + name; }',
+                encoding="utf-8",
+            )
+            source = 'import "shared.ashz"; import "shared.ashz"; show greet("ASHZ");'
+            program = Parser(Lexer(source).scan_tokens()).parse()
+            output = io.StringIO()
+            with redirect_stdout(output):
+                Interpreter(module_dir=root).interpret(program)
+            self.assertEqual(output.getvalue(), "loaded\\nHello ASHZ\\n")
+
+    def test_missing_module_raises_runtime_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            program = Parser(Lexer('import "missing.ashz";').scan_tokens()).parse()
+            with self.assertRaises(RuntimeAshError):
+                Interpreter(module_dir=directory).interpret(program)
 
     def test_type_and_number(self):
         self.assertEqual(execute('show type([1]); show number("42");'), "array\n42\n")
