@@ -11,6 +11,7 @@ from contextlib import redirect_stdout
 from ashzlang.lexer import Lexer
 from ashzlang.parser import Parser
 from ashzlang.interpreter import Interpreter
+from ashzlang.bytecode import BytecodeCompiler, BytecodeVM
 from ashzlang.errors import RuntimeAshError
 
 
@@ -215,6 +216,27 @@ show greet("ASHZ");
         program = Parser(Lexer(bad_return).scan_tokens()).parse()
         with self.assertRaises(RuntimeAshError):
             Interpreter().interpret(program)
+
+    def test_bytecode_vm_arithmetic_variables_and_output(self):
+        source = 'let base = 7; let total = base * 6 + 2; show total; show "ASHZ " + "VM";'
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            BytecodeVM().run(BytecodeCompiler().compile(program))
+        self.assertEqual(output.getvalue(), "44\nASHZ VM\n")
+
+    def test_bytecode_vm_assignment_and_comparison(self):
+        source = 'let score = 10; score = score + 5; show score >= 15;'
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            BytecodeVM().run(BytecodeCompiler().compile(program))
+        self.assertEqual(output.getvalue(), "true\n")
+
+    def test_bytecode_vm_rejects_unsupported_language_features(self):
+        program = Parser(Lexer('if (true) show "yes";').scan_tokens()).parse()
+        with self.assertRaises(RuntimeAshError):
+            BytecodeCompiler().compile(program)
 
     def test_type_and_number(self):
         self.assertEqual(execute('show type([1]); show number("42");'), "array\n42\n")
