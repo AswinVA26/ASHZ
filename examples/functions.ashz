@@ -1,0 +1,14 @@
+// Functions and recursion
+fun greet(name) {
+    show "Hello, " + name + "!";
+}
+
+fun factorial(n) {
+    if (n <= 1) {
+        return 1;
+    }
+    return n * factorial(n - 1);
+}
+
+greet("future builder");
+show factorial(5);
