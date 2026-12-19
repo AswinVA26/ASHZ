@@ -9,6 +9,7 @@ from contextlib import redirect_stdout
 from ashzlang.lexer import Lexer
 from ashzlang.parser import Parser
 from ashzlang.interpreter import Interpreter
+from ashzlang.errors import RuntimeAshError
 
 
 def execute(source):
@@ -91,6 +92,18 @@ serve({port}, handle);
         self.assertIsNotNone(response, "ASHZ HTTP server did not start")
         self.assertIn('"ok": true', response)
         self.assertIn('"language": "ASHZ"', response)
+
+    def test_json_parse_and_stringify(self):
+        source = `let data = json_parse("{\\"name\\":\\"ASHZ\\",\\"items\\":[1,2,3],\\"active\\":true}");\nshow data["name"];\nshow len(data["items"]);\nshow json_stringify(data);`
+        output = execute(source)
+        self.assertIn("ASHZ\\n3\\n", output)
+        self.assertIn('"active": true', output)
+        self.assertIn('"items": [1, 2, 3]', output)
+
+    def test_json_parse_rejects_invalid_json(self):
+        program = Parser(Lexer('show json_parse("{bad json}");').scan_tokens()).parse()
+        with self.assertRaises(RuntimeAshError):
+            Interpreter().interpret(program)
 
     def test_type_and_number(self):
         self.assertEqual(execute('show type([1]); show number("42");'), "array\n42\n")
