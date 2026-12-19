@@ -1,4 +1,4 @@
-# ASHZ Language Specification — Prototype 0.5
+# ASHZ Language Specification — Prototype 0.6
 
 This is the current experimental specification. The implementation and tests are authoritative where this document is unclear.
 
