@@ -4,7 +4,7 @@ from pathlib import Path
 
 from .errors import ASHZError
 from .interpreter import Interpreter
-from .bytecode import BytecodeCompiler, BytecodeVM
+from .bytecode import BytecodeCompiler, BytecodeVM, disassemble
 from .lexer import Lexer
 from .parser import Parser
 
@@ -14,12 +14,16 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="Run an ASHZ source file")
     run.add_argument("file", type=Path)
-    run.add_argument("--engine", choices=("interpreter", "vm"), default="interpreter", help="Execution engine (VM supports control flow and collections; see README for limits)")
+    run.add_argument("--engine", choices=("interpreter", "vm"), default="interpreter", help="Execution engine")
+    listing = commands.add_parser("disassemble", help="Compile and display bytecode for an ASHZ file")
+    listing.add_argument("file", type=Path)
     args = parser.parse_args()
     try:
         source = args.file.read_text(encoding="utf-8")
         program = Parser(Lexer(source).scan_tokens()).parse()
-        if args.engine == "vm":
+        if args.command == "disassemble":
+            print(disassemble(BytecodeCompiler().compile(program)))
+        elif args.engine == "vm":
             BytecodeVM().run(BytecodeCompiler().compile(program))
         else:
             Interpreter(module_dir=args.file.resolve().parent).interpret(program)
