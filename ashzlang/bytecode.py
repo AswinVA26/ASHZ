@@ -98,8 +98,7 @@ class BytecodeCompiler:
         elif isinstance(expression, Logical):
             self._expression(expression.left)
             jump = self._emit("JUMP_IF_FALSE" if expression.operator.type == TokenType.AND else "JUMP_IF_TRUE", None)
-            if expression.operator.type == TokenType.OR:
-                self._emit("POP")
+            self._emit("POP")
             self._expression(expression.right)
             self._patch(jump, len(self.code))
         elif isinstance(expression, Binary):
