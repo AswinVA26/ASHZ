@@ -1,0 +1,3 @@
+// Your first ASHZ program
+show "Hello from ASHZ!";
+show "A language with its own syntax and runtime.";
