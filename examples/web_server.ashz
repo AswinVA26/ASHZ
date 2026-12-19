@@ -10,6 +10,11 @@ fun handle(request) {
         };
     }
 
+    if (request["path"] == "/api/echo" and request["method"] == "POST") {
+        let payload = json_parse(request["body"]);
+        return {"status": 200, "body": {"received": payload}};
+    }
+
     if (request["path"] == "/api/health") {
         return {
             "status": 200,
