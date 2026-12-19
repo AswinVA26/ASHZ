@@ -17,7 +17,7 @@ def main() -> int:
     try:
         source = args.file.read_text(encoding="utf-8")
         program = Parser(Lexer(source).scan_tokens()).parse()
-        Interpreter().interpret(program)
+        Interpreter(module_dir=args.file.resolve().parent).interpret(program)
         return 0
     except (OSError, ASHZError) as exc:
         print(f"ASHZ error: {exc}", file=sys.stderr)
