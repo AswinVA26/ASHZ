@@ -12,6 +12,10 @@ class Parser:
         return out
 
     def _declaration(self):
+        if self._match(TokenType.IMPORT):
+            path=self._consume(TokenType.STRING, 'Expected a quoted module path after import.')
+            self._match(TokenType.SEMICOLON)
+            return Import(path)
         if self._match(TokenType.FUN): return self._function()
         if self._match(TokenType.LET):
             name=self._consume(TokenType.IDENTIFIER,"Expected variable name.")
