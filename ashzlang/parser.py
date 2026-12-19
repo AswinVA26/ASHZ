@@ -44,8 +44,18 @@ class Parser:
             self._consume(TokenType.LEFT_PAREN,"Expected '(' after while.")
             cond=self._expression(); self._consume(TokenType.RIGHT_PAREN,"Expected ')' after condition.")
             return While(cond,self._statement())
+        if self._match(TokenType.FOR): return self._for()
         if self._match(TokenType.LEFT_BRACE): return Block(self._block())
         e=self._expression(); self._match(TokenType.SEMICOLON); return ExpressionStatement(e)
+
+    def _for(self):
+        self._consume(TokenType.LEFT_PAREN,"Expected '(' after for.")
+        self._match(TokenType.LET)
+        name=self._consume(TokenType.IDENTIFIER,"Expected loop variable.")
+        self._consume(TokenType.IN,"Expected 'in' after loop variable.")
+        iterable=self._expression()
+        self._consume(TokenType.RIGHT_PAREN,"Expected ')' after iterable.")
+        return For(name,iterable,self._statement())
 
     def _if(self):
         self._consume(TokenType.LEFT_PAREN,"Expected '(' after if.")
@@ -65,6 +75,7 @@ class Parser:
         if self._match(TokenType.EQUAL):
             equals=self._previous(); value=self._assignment()
             if isinstance(e,Variable): return Assign(e.name,value)
+            if isinstance(e,Index): return IndexAssign(e.collection,e.index,value,e.bracket)
             raise self._error(equals,"Invalid assignment target.")
         return e
     def _or(self):
@@ -96,15 +107,21 @@ class Parser:
         return self._call()
     def _call(self):
         e=self._primary()
-        while self._match(TokenType.LEFT_PAREN):
-            args=[]
-            if not self._check(TokenType.RIGHT_PAREN):
-                while True:
-                    if len(args)>=255: raise self._error(self._peek(),"Maximum 255 arguments.")
-                    args.append(self._expression())
-                    if not self._match(TokenType.COMMA): break
-            paren=self._consume(TokenType.RIGHT_PAREN,"Expected ')' after arguments.")
-            e=Call(e,paren,args)
+        while True:
+            if self._match(TokenType.LEFT_PAREN):
+                args=[]
+                if not self._check(TokenType.RIGHT_PAREN):
+                    while True:
+                        if len(args)>=255: raise self._error(self._peek(),"Maximum 255 arguments.")
+                        args.append(self._expression())
+                        if not self._match(TokenType.COMMA): break
+                paren=self._consume(TokenType.RIGHT_PAREN,"Expected ')' after arguments.")
+                e=Call(e,paren,args)
+            elif self._match(TokenType.LEFT_BRACKET):
+                bracket=self._previous(); idx=self._expression()
+                self._consume(TokenType.RIGHT_BRACKET,"Expected ']' after index.")
+                e=Index(e,idx,bracket)
+            else: break
         return e
     def _primary(self):
         if self._match(TokenType.FALSE): return Literal(False)
@@ -112,6 +129,26 @@ class Parser:
         if self._match(TokenType.NIL): return Literal(None)
         if self._match(TokenType.NUMBER,TokenType.STRING): return Literal(self._previous().literal)
         if self._match(TokenType.IDENTIFIER): return Variable(self._previous())
+        if self._match(TokenType.LEFT_BRACKET):
+            elements=[]
+            if not self._check(TokenType.RIGHT_BRACKET):
+                while True:
+                    elements.append(self._expression())
+                    if not self._match(TokenType.COMMA): break
+                    if self._check(TokenType.RIGHT_BRACKET): break
+            self._consume(TokenType.RIGHT_BRACKET,"Expected ']' after array.")
+            return ListLiteral(elements)
+        if self._match(TokenType.LEFT_BRACE):
+            entries=[]
+            if not self._check(TokenType.RIGHT_BRACE):
+                while True:
+                    key=self._expression()
+                    self._consume(TokenType.COLON,"Expected ':' between map key and value.")
+                    value=self._expression(); entries.append((key,value))
+                    if not self._match(TokenType.COMMA): break
+                    if self._check(TokenType.RIGHT_BRACE): break
+            self._consume(TokenType.RIGHT_BRACE,"Expected '}' after map.")
+            return MapLiteral(entries)
         if self._match(TokenType.LEFT_PAREN):
             e=self._expression(); self._consume(TokenType.RIGHT_PAREN,"Expected ')'."); return e
         raise self._error(self._peek(),"Expected an expression.")
