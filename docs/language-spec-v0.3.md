@@ -16,6 +16,7 @@ This is the current experimental specification. The implementation and tests are
 
 ## Statements
 ```ebnf
+importDecl = "import" STRING ";" ;
 variableDecl = "let" IDENTIFIER "=" expression ";" ;
 functionDecl = "fun" IDENTIFIER "(" parameters? ")" block ;
 forStatement = "for" "(" "let"? IDENTIFIER "in" expression ")" statement ;
