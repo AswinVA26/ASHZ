@@ -1,0 +1,15 @@
+// Arrays, maps, indexing and built-in functions
+let scores = [8, 9, 10, 7];
+let profile = {"name": "ASHZ", "version": 0.3};
+
+show "Language: " + profile["name"];
+show "Score count: " + len(scores);
+
+scores[0] = 10;
+let total = 0;
+for (score in scores) {
+    total = total + score;
+}
+show "Total score: " + total;
+show "Type: " + type(scores);
+show "Version number: " + number("3");
