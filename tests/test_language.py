@@ -233,6 +233,48 @@ show greet("ASHZ");
             BytecodeVM().run(BytecodeCompiler().compile(program))
         self.assertEqual(output.getvalue(), "true\n")
 
+    def test_bytecode_vm_if_else_and_while(self):
+        source = """
+let n = 0;
+let total = 0;
+while (n < 4) {
+    if (n == 2) { total = total + 10; } else { total = total + n; }
+    n = n + 1;
+}
+show total;
+"""
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            BytecodeVM().run(BytecodeCompiler().compile(program))
+        self.assertEqual(output.getvalue(), "14\\n")
+
+    def test_bytecode_vm_collections_and_for_in(self):
+        source = """
+let items = [2, 3, 4];
+items[1] = 8;
+let total = 0;
+for (value in items) { total = total + value; }
+let profile = {"name": "ASHZ"};
+profile["version"] = 8;
+show total;
+show profile["name"];
+show profile["version"];
+"""
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            BytecodeVM().run(BytecodeCompiler().compile(program))
+        self.assertEqual(output.getvalue(), "14\\nASHZ\\n8\\n")
+
+    def test_bytecode_vm_logical_short_circuit(self):
+        source = 'show false and (1 / 0); show true or (1 / 0);'
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            BytecodeVM().run(BytecodeCompiler().compile(program))
+        self.assertEqual(output.getvalue(), "false\\ntrue\\n")
+
     def test_bytecode_vm_rejects_unsupported_language_features(self):
         program = Parser(Lexer('if (true) show "yes";').scan_tokens()).parse()
         with self.assertRaises(RuntimeAshError):
