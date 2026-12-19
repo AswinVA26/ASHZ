@@ -49,7 +49,11 @@ class Lexer:
         elif c=="\\n": self.line+=1
         elif c=='"': self._string()
         elif c.isdigit(): self._number()
-        elif c.isalpha() or c=="_": self._identifier(c)
+        elif c.isalpha() or c=="_":
+            while self.current < len(self.source) and (self.source[self.current].isalnum() or self.source[self.current]=="_"):
+                self.current += 1
+            word = self.source[self.start:self.current]
+            self.tokens.append(Token(KEYWORDS.get(word, TokenType.IDENTIFIER), word, None, self.line))
         else: raise LexError(f"Unexpected character {c!r} at line {self.line}")
 
     def _string(self):
@@ -66,10 +70,3 @@ class Lexer:
             while self._peek().isdigit(): self._advance()
         n=float(self.source[self.start:self.current])
         self._add(TokenType.NUMBER,int(n) if n.is_integer() else n)
-
-    def _identifier(self, first):
-        while self._peek().isalnum() or self._peek()=="_":
-            self._advance()
-        word = first + self.source[self.start + 1:self.current]
-        token_type = KEYWORDS.get(word, TokenType.IDENTIFIER)
-        self.tokens.append(Token(token_type, word, None, self.line))
