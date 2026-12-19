@@ -189,6 +189,33 @@ show sqrt(81);
             with self.assertRaises(RuntimeAshError):
                 Interpreter(module_dir=directory).interpret(program)
 
+    def test_typed_variables_and_function_signatures(self):
+        source = """
+let score: number = 98;
+fun greet(name: string): string {
+    return "Hello " + name;
+}
+show score;
+show greet("ASHZ");
+"""
+        self.assertEqual(execute(source), "98\nHello ASHZ\n")
+
+    def test_typed_variable_rejects_wrong_assignment(self):
+        source = 'let score: number = 10; score = "high";'
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        with self.assertRaises(RuntimeAshError):
+            Interpreter().interpret(program)
+
+    def test_typed_function_rejects_wrong_argument_and_return(self):
+        bad_argument = 'fun greet(name: string) { return name; } greet(42);'
+        program = Parser(Lexer(bad_argument).scan_tokens()).parse()
+        with self.assertRaises(RuntimeAshError):
+            Interpreter().interpret(program)
+        bad_return = 'fun score(): number { return "ten"; } score();'
+        program = Parser(Lexer(bad_return).scan_tokens()).parse()
+        with self.assertRaises(RuntimeAshError):
+            Interpreter().interpret(program)
+
     def test_type_and_number(self):
         self.assertEqual(execute('show type([1]); show number("42");'), "array\n42\n")
 
