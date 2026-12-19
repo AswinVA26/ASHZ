@@ -1,0 +1,24 @@
+# ASHZ
+
+ASHZ is an experimental programming language. Its current v0.2 implementation is a Python-based tree-walking interpreter.
+
+## Start here
+- README.md: setup and quick start
+- docs/language-spec-v0.2.md: current syntax and semantics
+- docs/roadmap.md: planned milestones and status
+- examples/: runnable ASHZ programs
+- tests/: executable behavior examples
+
+## Current syntax
+- Declarations: `let name = expression;`
+- Assignment: `name = expression;`
+- Output: `show expression;`
+- Conditionals: `if (condition) { ... } else { ... }`
+- Loop: `while (condition) { ... }`
+- Functions: `fun name(parameter, ...) { ... }`
+- Return: `return expression;`
+- Logical operators: `and`, `or`, `!`
+- Values: number, string, true, false, nil
+
+## Important
+Do not invent unsupported syntax. Arrays, maps, classes, imports, static type declarations, async/await and native compilation are not implemented in v0.2. Check the language specification and tests before generating code.
