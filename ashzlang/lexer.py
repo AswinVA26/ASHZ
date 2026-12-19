@@ -49,7 +49,7 @@ class Lexer:
         elif c=="\\n": self.line+=1
         elif c=='"': self._string()
         elif c.isdigit(): self._number()
-        elif c.isalpha() or c=="_": self._identifier()
+        elif c.isalpha() or c=="_": self._identifier(c)
         else: raise LexError(f"Unexpected character {c!r} at line {self.line}")
 
     def _string(self):
