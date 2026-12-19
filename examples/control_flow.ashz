@@ -1,0 +1,15 @@
+// Mutable variables, loops and logical operators
+let count = 1;
+let total = 0;
+while (count <= 5) {
+    total = total + count;
+    count = count + 1;
+}
+show "Sum from 1 to 5:";
+show total;
+
+if (total == 15 and count == 6) {
+    show "Control flow works.";
+} else {
+    show "Unexpected result.";
+}
