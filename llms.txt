@@ -1,24 +1,25 @@
 # ASHZ
 
-ASHZ is an experimental programming language. Its current v0.2 implementation is a Python-based tree-walking interpreter.
+ASHZ is an experimental programming language. Current prototype: v0.3. Implementation: Python tree-walking interpreter.
 
 ## Start here
-- README.md: setup and quick start
-- docs/language-spec-v0.2.md: current syntax and semantics
-- docs/roadmap.md: planned milestones and status
-- examples/: runnable ASHZ programs
-- tests/: executable behavior examples
+- README.md: installation and quick start
+- docs/language-spec-v0.3.md: syntax and semantics
+- docs/roadmap.md: milestone status
+- examples/: runnable programs
+- tests/: executable behavior
 
-## Current syntax
-- Declarations: `let name = expression;`
-- Assignment: `name = expression;`
-- Output: `show expression;`
-- Conditionals: `if (condition) { ... } else { ... }`
-- Loop: `while (condition) { ... }`
-- Functions: `fun name(parameter, ...) { ... }`
-- Return: `return expression;`
+## Supported syntax
+- `let name = expression;` and variable assignment
+- `show expression;`
+- `if (...) {...} else {...}`
+- `while (...){...}`
+- `for (item in collection) {...}`
+- `fun name(params) {... return expression; }`
+- Arrays: `[1, 2, 3]`; indexing: `items[0]`
+- Maps: `{"key": "value"}`; lookup: `data["key"]`
 - Logical operators: `and`, `or`, `!`
-- Values: number, string, true, false, nil
+- Built-ins: `len`, `type`, `str`, `number`, `clock`
 
 ## Important
-Do not invent unsupported syntax. Arrays, maps, classes, imports, static type declarations, async/await and native compilation are not implemented in v0.2. Check the language specification and tests before generating code.
+Do not invent unsupported syntax. Classes, imports, static type declarations, async/await and native compilation are not implemented in v0.3. Confirm examples against the specification and tests.
