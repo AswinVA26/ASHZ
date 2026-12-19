@@ -94,9 +94,14 @@ serve({port}, handle);
         self.assertIn('"language": "ASHZ"', response)
 
     def test_json_parse_and_stringify(self):
-        source = `let data = json_parse("{\\"name\\":\\"ASHZ\\",\\"items\\":[1,2,3],\\"active\\":true}");\nshow data["name"];\nshow len(data["items"]);\nshow json_stringify(data);`
+        source = r'''
+let data = json_parse("{\"name\":\"ASHZ\",\"items\":[1,2,3],\"active\":true}");
+show data["name"];
+show len(data["items"]);
+show json_stringify(data);
+'''
         output = execute(source)
-        self.assertIn("ASHZ\\n3\\n", output)
+        self.assertIn("ASHZ\n3\n", output)
         self.assertIn('"active": true', output)
         self.assertIn('"items": [1, 2, 3]', output)
 
