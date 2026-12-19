@@ -53,6 +53,8 @@ class Interpreter:
         self.environment.define("number",NativeFunction("number",1,self._to_number))
         self.environment.define("clock",NativeFunction("clock",0,lambda: time.time()))
         self.environment.define("serve",NativeFunction("serve",2,self._serve))
+        self.environment.define("json_parse",NativeFunction("json_parse",1,self._json_parse))
+        self.environment.define("json_stringify",NativeFunction("json_stringify",1,self._json_stringify))
 
     def _serve(self, port, handler):
         """Start a single-process development HTTP server."""
@@ -125,6 +127,20 @@ class Interpreter:
             HTTPServer(("127.0.0.1", int(port)), RequestHandler).serve_forever()
         except OSError as exc:
             raise RuntimeAshError(f"Could not start HTTP server: {exc}")
+
+    def _json_parse(self,value):
+        if not isinstance(value,str):
+            raise RuntimeAshError("json_parse() expects a JSON string.")
+        try:
+            return json.loads(value, parse_constant=lambda item: (_ for _ in ()).throw(ValueError(f"Invalid JSON constant: {item}")))
+        except (json.JSONDecodeError, ValueError) as exc:
+            raise RuntimeAshError(f"json_parse() received invalid JSON: {exc}")
+
+    def _json_stringify(self,value):
+        try:
+            return json.dumps(value, ensure_ascii=False, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise RuntimeAshError(f"json_stringify() cannot encode this value: {exc}")
 
     def _length(self,value):
         if isinstance(value,(str,list,dict)): return len(value)
