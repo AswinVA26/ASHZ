@@ -60,11 +60,26 @@ class Lexer:
         else: raise LexError(f"Unexpected character {c!r} at line {self.line}")
 
     def _string(self):
-        while self._peek()!='"' and not self._end():
-            if self._peek()=="\n": self.line+=1
-            self._advance()
-        if self._end(): raise LexError(f"Unterminated string at line {self.line}")
-        self._advance(); self._add(TokenType.STRING,self.source[self.start+1:self.current-1])
+        chars = []
+        escapes = {'"': '"', "\\": "\\", "n": "\n", "r": "\r", "t": "\t", "0": "\0"}
+        while self._peek() != '"' and not self._end():
+            if self._peek() == "\n":
+                self.line += 1
+                chars.append(self._advance())
+            elif self._peek() == "\\":
+                self._advance()
+                if self._end():
+                    raise LexError(f"Unterminated escape sequence at line {self.line}")
+                escaped = self._advance()
+                if escaped not in escapes:
+                    raise LexError(f"Unknown escape sequence '\\{escaped}' at line {self.line}")
+                chars.append(escapes[escaped])
+            else:
+                chars.append(self._advance())
+        if self._end():
+            raise LexError(f"Unterminated string at line {self.line}")
+        self._advance()
+        self._add(TokenType.STRING, "".join(chars))
 
     def _number(self):
         while self._peek().isdigit(): self._advance()
