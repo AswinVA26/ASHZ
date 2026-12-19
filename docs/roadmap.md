@@ -9,7 +9,8 @@
 - [ ] v0.4: static type annotations, type checker, generics design and module system.
 - [x] v0.7: initial bytecode instruction set, compiler and experimental stack VM.
 - [x] v0.8: VM control flow, lexical scopes, arrays, maps, indexing and for-in iteration.
-- [ ] v0.9: VM functions, call frames, closures, built-in calls, typed declarations and disassembler.
+- [x] v0.9: VM functions, call frames, recursion, closures and standard built-in calls.
+- [ ] v0.10: VM typed declarations, module loading, disassembler and benchmarks.
 - [ ] v0.6: package manager, lockfile, standard library and cross-platform installer.
 - [ ] v0.7: language server, VS Code extension, debugger and documentation tooling.
 - [ ] v1.0: stable specification, compatibility guarantees, security review and release process.
