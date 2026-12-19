@@ -39,6 +39,12 @@ The `for (item in collection)` loop iterates array values, map keys or string ch
 - `push(array, value)`: append a value and return the new array length.
 - `pop(array)`: remove and return the last array value; an empty array is an error.
 - `contains(collection, value)`: test membership in an array or string, or test key presence in a map.
+- `upper(string)`, `lower(string)`, `trim(string)`: return a case-converted or whitespace-trimmed string.
+- `split(string, separator)`: split a string into an array; the separator cannot be empty.
+- `join(separator, array)`: join an array of strings.
+- `replace(string, old, new)`: replace all matching substrings.
+- `starts_with(string, prefix)`, `ends_with(string, suffix)`: return a boolean.
+- `abs(number)`, `round(number)`, `min(number, number)`, `max(number, number)`, `sqrt(number)`: basic numeric utilities; square root rejects negative input.
 
 Built-ins require the exact number of arguments shown by their call behavior.
 
