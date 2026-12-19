@@ -26,9 +26,9 @@ class IndexAssign: collection: object; index: object; value: object; bracket: ob
 @dataclass
 class Import: path: object
 @dataclass
-class Let: name: object; initializer: object
+class Let: name: object; initializer: object; type_name: object = None
 @dataclass
-class Function: name: object; params: list; body: list
+class Function: name: object; params: list; body: list; param_types: list = None; return_type: object = None
 @dataclass
 class Return: keyword: object; value: object
 @dataclass
