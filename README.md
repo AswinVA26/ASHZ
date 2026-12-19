@@ -2,7 +2,7 @@
 
 **ASHZ** is an experimental general-purpose programming language with its own syntax, lexer, recursive-descent parser, AST and interpreter. Python bootstraps the current implementation; Python is not the language users write.
 
-> Current milestone: v0.4.2 collection utilities and JSON API helpers (experimental). The runtime is a Python tree-walking interpreter, not yet a native compiler or production-ready language.
+> Current milestone: v0.4.3 standard library foundations (experimental). The runtime is a Python tree-walking interpreter, not yet a native compiler or production-ready language.
 
 ## Requirements
 - Python 3.10+
@@ -40,7 +40,7 @@ show profile["language"] + " total: " + total(scores);
 - `show`, `if`/`else`, `while` and `for (item in collection)`
 - Named functions, parameters, returns, closures and recursion
 - Mutable arrays, maps, indexing and indexed assignment
-- Built-ins: `len`, `type`, `str`, `number`, `clock`, `keys`, `values`, `has`, `push`, `pop`, `contains`, `json_parse`, `json_stringify`
+- Built-ins: `len`, `type`, `str`, `number`, `clock`, `keys`, `values`, `has`, `push`, `pop`, `contains`, `upper`, `lower`, `trim`, `split`, `join`, `replace`, `starts_with`, `ends_with`, `abs`, `round`, `min`, `max`, `sqrt`, `json_parse`, `json_stringify`
 - Single-line `//` comments
 - Experimental localhost HTTP server with request maps, response maps and JSON responses (`serve`)
 
