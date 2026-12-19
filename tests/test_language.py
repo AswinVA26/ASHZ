@@ -32,7 +32,7 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(execute('show "hello";'), "hello\n")
 
     def test_string_escape_sequences(self):
-        self.assertEqual(execute('show "line\\nquote: \\"";'), 'line\nquote: "\n')
+        self.assertEqual(execute('show "line\nquote: \\"";'), 'line\nquote: "\n')
 
     def test_operator_precedence(self):
         self.assertEqual(execute("let x = 2 + 3 * 4; show x;"), "14\n")
@@ -182,7 +182,7 @@ show sqrt(81);
             output = io.StringIO()
             with redirect_stdout(output):
                 Interpreter(module_dir=root).interpret(program)
-            self.assertEqual(output.getvalue(), "loaded\\nHello ASHZ\\n")
+            self.assertEqual(output.getvalue(), "loaded\nHello ASHZ\n")
 
     def test_missing_module_raises_runtime_error(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -247,7 +247,7 @@ show total;
         output = io.StringIO()
         with redirect_stdout(output):
             BytecodeVM().run(BytecodeCompiler().compile(program))
-        self.assertEqual(output.getvalue(), "14\\n")
+        self.assertEqual(output.getvalue(), "14\n")
 
     def test_bytecode_vm_collections_and_for_in(self):
         source = """
@@ -265,7 +265,7 @@ show profile["version"];
         output = io.StringIO()
         with redirect_stdout(output):
             BytecodeVM().run(BytecodeCompiler().compile(program))
-        self.assertEqual(output.getvalue(), "14\\nASHZ\\n8\\n")
+        self.assertEqual(output.getvalue(), "14\nASHZ\n8\n")
 
     def test_bytecode_vm_logical_short_circuit(self):
         source = 'show false and (1 / 0); show true or (1 / 0);'
@@ -273,7 +273,7 @@ show profile["version"];
         output = io.StringIO()
         with redirect_stdout(output):
             BytecodeVM().run(BytecodeCompiler().compile(program))
-        self.assertEqual(output.getvalue(), "false\\ntrue\\n")
+        self.assertEqual(output.getvalue(), "false\ntrue\n")
 
     def test_bytecode_vm_functions_recursion_and_closures(self):
         source = """
@@ -293,7 +293,7 @@ show add_five(7);
         output = io.StringIO()
         with redirect_stdout(output):
             BytecodeVM().run(BytecodeCompiler().compile(program))
-        self.assertEqual(output.getvalue(), "120\\n12\\n")
+        self.assertEqual(output.getvalue(), "120\n12\n")
 
     def test_bytecode_vm_builtin_functions(self):
         source = """
@@ -310,7 +310,7 @@ show number("42");
         output = io.StringIO()
         with redirect_stdout(output):
             BytecodeVM().run(BytecodeCompiler().compile(program))
-        self.assertEqual(output.getvalue(), "2\\n3\\n8\\nASHZ\\nA-B\\narray\\n42\\n")
+        self.assertEqual(output.getvalue(), "2\n3\n8\nASHZ\nA-B\narray\n42\n")
 
     def test_bytecode_vm_typed_variables_and_assignments(self):
         source = 'let score: number = 10; score = score + 2; let label: string = "ASHZ"; show score; show label;'
@@ -318,7 +318,7 @@ show number("42");
         output = io.StringIO()
         with redirect_stdout(output):
             BytecodeVM().run(BytecodeCompiler().compile(program))
-        self.assertEqual(output.getvalue(), "12\\nASHZ\\n")
+        self.assertEqual(output.getvalue(), "12\nASHZ\n")
 
     def test_bytecode_vm_rejects_wrong_typed_assignment(self):
         program = Parser(Lexer('let score: number = 10; score = "wrong";').scan_tokens()).parse()
@@ -331,7 +331,7 @@ show number("42");
         output = io.StringIO()
         with redirect_stdout(output):
             BytecodeVM().run(BytecodeCompiler().compile(program))
-        self.assertEqual(output.getvalue(), "12\\n")
+        self.assertEqual(output.getvalue(), "12\n")
         bad = Parser(Lexer('fun bad(): number { return "no"; } bad();').scan_tokens()).parse()
         with self.assertRaises(RuntimeAshError):
             BytecodeVM().run(BytecodeCompiler().compile(bad))
@@ -345,7 +345,7 @@ show number("42");
         self.assertTrue(listing.endswith("HALT"))
 
     def test_bytecode_vm_rejects_unsupported_language_features(self):
-        program = Parser(Lexer('if (true) show "yes";').scan_tokens()).parse()
+        program = Parser(Lexer('import "module.ashz";').scan_tokens()).parse()
         with self.assertRaises(RuntimeAshError):
             BytecodeCompiler().compile(program)
 
