@@ -192,7 +192,7 @@ class BytecodeVM:
             "values": NativeFunction("values", 1, lambda x: list(x.values()) if isinstance(x, dict) else self._bad("values() expects a map.")),
             "has": NativeFunction("has", 2, lambda x, k: k in x if isinstance(x, dict) else self._bad("has() expects a map.")),
             "push": NativeFunction("push", 2, self._push),
-            "pop": NativeFunction("pop", 1, self._pop),
+            "pop": NativeFunction("pop", 1, self._array_pop),
             "contains": NativeFunction("contains", 2, self._contains),
             "upper": NativeFunction("upper", 1, lambda x: x.upper() if isinstance(x, str) else self._bad("upper() expects a string.")),
             "lower": NativeFunction("lower", 1, lambda x: x.lower() if isinstance(x, str) else self._bad("lower() expects a string.")),
@@ -370,7 +370,7 @@ class BytecodeVM:
     def _push(self, value, item):
         if not isinstance(value, list): return self._bad("push() expects an array.")
         value.append(item); return len(value)
-    def _pop(self, value):
+    def _array_pop(self, value):
         if not isinstance(value, list) or not value: return self._bad("pop() expects a non-empty array.")
         return value.pop()
     def _contains(self, value, item):
