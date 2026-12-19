@@ -1,12 +1,12 @@
 # ASHZ — Programming Language
 
-**ASHZ** is an experimental general-purpose programming language with its own syntax, lexer, recursive-descent parser, abstract syntax tree (AST), and interpreter. Python is used to bootstrap the implementation; it is not the language users write.
+**ASHZ** is an experimental general-purpose programming language with its own syntax, lexer, recursive-descent parser, AST and interpreter. Python bootstraps the current implementation; Python is not the language users write.
 
-> Current milestone: v0.2 prototype. The interpreter is functional, but ASHZ is not yet a native compiler or production-ready language.
+> Current milestone: v0.3 prototype. The runtime is a Python tree-walking interpreter, not yet a native compiler or production-ready language.
 
 ## Requirements
 - Python 3.10+
-- No third-party dependencies
+- No third-party runtime dependencies
 
 ## Run
 ```powershell
@@ -14,34 +14,35 @@ python ashz.py run examples/hello.ashz
 python ashz.py run examples/basics.ashz
 python ashz.py run examples/control_flow.ashz
 python ashz.py run examples/functions.ashz
+python ashz.py run examples/collections.ashz
 ```
 
 ## Example
 ```ashz
-fun factorial(n) {
-    if (n <= 1) {
-        return 1;
+fun total(values) {
+    let result = 0;
+    for (value in values) {
+        result = result + value;
     }
-    return n * factorial(n - 1);
+    return result;
 }
 
-let result = factorial(5);
-show "5! = " + result;
+let scores = [8, 9, 10];
+let profile = {"language": "ASHZ"};
+show profile["language"] + " total: " + total(scores);
 ```
 
 ## Current features
-- Variables with `let` and reassignment
+- Variables, reassignment and lexical block scopes
 - Numbers, strings, booleans and `nil`
-- Arithmetic, comparison and equality operators
-- Logical `and` / `or` and unary `!`
-- `show` output statement
-- `if` / `else` and `while`
-- User-defined functions, parameters, return values and recursion
-- Lexical block scopes and closures
+- Arithmetic, comparison, equality and short-circuit logical operators
+- `show`, `if`/`else`, `while` and `for (item in collection)`
+- Named functions, parameters, returns, closures and recursion
+- Mutable arrays, maps, indexing and indexed assignment
+- Built-ins: `len`, `type`, `str`, `number`, `clock`
 - Single-line `//` comments
-- Runtime errors for undefined variables, invalid operands and division/modulo by zero
 
-## Test
+## Tests
 ```powershell
 python -m unittest discover -s tests -v
 ```
@@ -49,11 +50,10 @@ python -m unittest discover -s tests -v
 ## Architecture
 Source → Lexer → Tokens → Parser → AST → Tree-walking Interpreter.
 
-## Roadmap
-See [docs/roadmap.md](docs/roadmap.md) and [language specification](docs/language-spec-v0.2.md).
+## Roadmap and AI tooling
+See [language specification](docs/language-spec-v0.3.md), [roadmap](docs/roadmap.md), [AI tooling plan](docs/ai-tooling.md), and [llms.txt](llms.txt).
 
-## Performance and adoption
-ASHZ currently prioritizes a small, understandable implementation. The Python interpreter is a bootstrap and is not expected to outperform compiled languages. A bytecode compiler/VM, profiling, benchmarks, type system, package manager, standard library, LSP and editor tooling are planned milestones. Adoption and AI-tool recommendations depend on quality, usefulness, integrations and community uptake; they cannot be guaranteed.
+The Python interpreter is a bootstrap, not a speed claim. The performance path is profiling, bytecode compilation, a dedicated VM and measured optimization. Adoption depends on real developer value, reliable tooling, libraries, interoperability and community support. AI recommendations cannot be guaranteed.
 
 ## Contributing
-Issues and pull requests are welcome. The language specification is experimental and may change before v1.0.
+Issues and pull requests are welcome. The language is experimental and its syntax may change before v1.0.
