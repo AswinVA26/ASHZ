@@ -9,15 +9,39 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlsplit, parse_qs
 
 
+def ashz_type_name(value):
+    if value is None: return "nil"
+    if isinstance(value,bool): return "boolean"
+    if isinstance(value,(int,float)): return "number"
+    if isinstance(value,str): return "string"
+    if isinstance(value,list): return "array"
+    if isinstance(value,dict): return "map"
+    if isinstance(value,(UserFunction,NativeFunction)): return "function"
+    return "unknown"
+
+
+def value_matches_type(value, expected):
+    return expected == "any" or ashz_type_name(value) == expected
+
+
 class Environment:
-    def __init__(self,parent=None): self.values={}; self.parent=parent
-    def define(self,name,value): self.values[name]=value
+    def __init__(self,parent=None): self.values={}; self.types={}; self.parent=parent
+    def define(self,name,value,type_name=None):
+        if type_name and not value_matches_type(value,type_name.lexeme):
+            raise RuntimeAshError(f"Variable '{name}' expects {type_name.lexeme}, got {ashz_type_name(value)} at line {type_name.line}.")
+        self.values[name]=value
+        if type_name: self.types[name]=type_name.lexeme
     def get(self,token):
         if token.lexeme in self.values: return self.values[token.lexeme]
         if self.parent: return self.parent.get(token)
         raise RuntimeAshError(f"Undefined variable '{token.lexeme}' at line {token.line}.")
     def assign(self,token,value):
-        if token.lexeme in self.values: self.values[token.lexeme]=value; return
+        if token.lexeme in self.values:
+            expected=self.types.get(token.lexeme)
+            if expected and not value_matches_type(value,expected):
+                raise RuntimeAshError(f"Variable '{token.lexeme}' expects {expected}, got {ashz_type_name(value)} at line {token.line}.")
+            self.values[token.lexeme]=value
+            return
         if self.parent: self.parent.assign(token,value); return
         raise RuntimeAshError(f"Undefined variable '{token.lexeme}' at line {token.line}.")
 
@@ -30,10 +54,16 @@ class UserFunction:
     def __init__(self,declaration,closure): self.declaration=declaration; self.closure=closure
     def call(self,interpreter,args):
         env=Environment(self.closure)
-        for param,value in zip(self.declaration.params,args): env.define(param.lexeme,value)
+        for index,(param,value) in enumerate(zip(self.declaration.params,args)):
+            param_type=(self.declaration.param_types or [None]*len(self.declaration.params))[index]
+            env.define(param.lexeme,value,param_type)
         previous=interpreter.environment; interpreter.environment=env
         try: interpreter.interpret(self.declaration.body)
-        except ReturnSignal as signal: return signal.value
+        except ReturnSignal as signal:
+            expected=self.declaration.return_type
+            if expected and not value_matches_type(signal.value,expected.lexeme):
+                raise RuntimeAshError(f"Function '{self.declaration.name.lexeme}' returns {ashz_type_name(signal.value)}, expected {expected.lexeme} at line {expected.line}.")
+            return signal.value
         finally: interpreter.environment=previous
         return None
     @property
@@ -314,7 +344,7 @@ class Interpreter:
 
     def _execute(self,s):
         if isinstance(s,Import): self._import_module(s)
-        elif isinstance(s,Let): self.environment.define(s.name.lexeme,self._eval(s.initializer))
+        elif isinstance(s,Let): self.environment.define(s.name.lexeme,self._eval(s.initializer),s.type_name)
         elif isinstance(s,Function): self.environment.define(s.name.lexeme,UserFunction(s,self.environment))
         elif isinstance(s,Show): print(self._stringify(self._eval(s.expression)))
         elif isinstance(s,ExpressionStatement): self._eval(s.expression)
