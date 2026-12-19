@@ -3,6 +3,7 @@ from .tokens import TokenType
 from .errors import RuntimeAshError
 import time
 import json
+import math
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlsplit, parse_qs
 
@@ -61,6 +62,19 @@ class Interpreter:
         self.environment.define("push",NativeFunction("push",2,self._push))
         self.environment.define("pop",NativeFunction("pop",1,self._pop))
         self.environment.define("contains",NativeFunction("contains",2,self._contains))
+        self.environment.define("upper",NativeFunction("upper",1,lambda value: self._string_method(value, "upper")))
+        self.environment.define("lower",NativeFunction("lower",1,lambda value: self._string_method(value, "lower")))
+        self.environment.define("trim",NativeFunction("trim",1,lambda value: self._string_method(value, "strip")))
+        self.environment.define("split",NativeFunction("split",2,self._split))
+        self.environment.define("join",NativeFunction("join",2,self._join))
+        self.environment.define("replace",NativeFunction("replace",3,self._replace))
+        self.environment.define("starts_with",NativeFunction("starts_with",2,lambda value, prefix: self._string_predicate(value, prefix, "startswith")))
+        self.environment.define("ends_with",NativeFunction("ends_with",2,lambda value, suffix: self._string_predicate(value, suffix, "endswith")))
+        self.environment.define("abs",NativeFunction("abs",1,self._abs))
+        self.environment.define("round",NativeFunction("round",1,self._round))
+        self.environment.define("min",NativeFunction("min",2,self._min))
+        self.environment.define("max",NativeFunction("max",2,self._max))
+        self.environment.define("sqrt",NativeFunction("sqrt",1,self._sqrt))
 
     def _serve(self, port, handler):
         """Start a single-process development HTTP server."""
@@ -188,6 +202,57 @@ class Interpreter:
         if isinstance(value,(list,str)):
             return item in value
         raise RuntimeAshError("contains() expects an array, map or string.")
+
+    def _string_method(self,value,method):
+        if not isinstance(value,str):
+            raise RuntimeAshError(f"{method}() expects a string.")
+        return getattr(value,method)()
+
+    def _string_predicate(self,value,other,method):
+        if not isinstance(value,str) or not isinstance(other,str):
+            raise RuntimeAshError(f"{method}() expects two strings.")
+        return getattr(value,method)(other)
+
+    def _split(self,value,separator):
+        if not isinstance(value,str) or not isinstance(separator,str):
+            raise RuntimeAshError("split() expects a string and a string separator.")
+        if separator == "":
+            raise RuntimeAshError("split() separator cannot be empty.")
+        return value.split(separator)
+
+    def _join(self,separator,items):
+        if not isinstance(separator,str) or not isinstance(items,list) or not all(isinstance(x,str) for x in items):
+            raise RuntimeAshError("join() expects a string separator and an array of strings.")
+        return separator.join(items)
+
+    def _replace(self,value,old,new):
+        if not all(isinstance(x,str) for x in (value,old,new)):
+            raise RuntimeAshError("replace() expects three strings.")
+        return value.replace(old,new)
+
+    def _abs(self,value):
+        self._number(value, type("T", (), {"line": 0})())
+        return abs(value)
+
+    def _round(self,value):
+        self._number(value, type("T", (), {"line": 0})())
+        return round(value)
+
+    def _min(self,left,right):
+        self._number(left, type("T", (), {"line": 0})())
+        self._number(right, type("T", (), {"line": 0})())
+        return min(left,right)
+
+    def _max(self,left,right):
+        self._number(left, type("T", (), {"line": 0})())
+        self._number(right, type("T", (), {"line": 0})())
+        return max(left,right)
+
+    def _sqrt(self,value):
+        self._number(value, type("T", (), {"line": 0})())
+        if value < 0:
+            raise RuntimeAshError("sqrt() expects a non-negative number.")
+        return math.sqrt(value)
 
     def _length(self,value):
         if isinstance(value,(str,list,dict)): return len(value)
