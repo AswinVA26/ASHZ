@@ -2,6 +2,10 @@
 
 This is the current experimental specification. The implementation and tests are authoritative where this document is unclear.
 
+## Bytecode VM (experimental)
+
+The optional VM is selected using `ashz run file.ashz --engine vm`. The initial bytecode subset supports straight-line `let` declarations, variable reads and assignments, `show`, expression statements, literals, unary `-` and `!`, arithmetic, equality and numeric comparisons. The VM uses a stack and a global variable table. It currently rejects imports, functions, collections, control-flow statements and typed declarations. The default tree-walking interpreter remains the complete execution engine for the language.
+
 ## Values
 - Numbers (integer and floating-point)
 - Strings in double quotes
