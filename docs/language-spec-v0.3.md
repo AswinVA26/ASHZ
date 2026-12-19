@@ -10,6 +10,10 @@ This is the current experimental specification. The implementation and tests are
 - Arrays: `[value, value, ...]`
 - Maps: `{key: value, ...}`
 
+## Modules
+
+`import "relative/path.ashz";` loads a local `.ashz` file relative to the importing file. A module is evaluated once per interpreter run. Modules currently share the global environment and have no isolated namespace or exports. Absolute paths and paths escaping the project directory are rejected. Cyclic imports raise a runtime error.
+
 ## Statements
 ```ebnf
 variableDecl = "let" IDENTIFIER "=" expression ";" ;
