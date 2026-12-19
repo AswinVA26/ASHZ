@@ -6,7 +6,7 @@ KEYWORDS = {
     "else":TokenType.ELSE, "while":TokenType.WHILE, "for":TokenType.FOR,
     "in":TokenType.IN, "fun":TokenType.FUN, "return":TokenType.RETURN,
     "true":TokenType.TRUE, "false":TokenType.FALSE, "nil":TokenType.NIL,
-    "and":TokenType.AND, "or":TokenType.OR,
+    "and":TokenType.AND, "or":TokenType.OR, "import":TokenType.IMPORT,
 }
 
 
