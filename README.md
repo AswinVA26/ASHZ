@@ -34,6 +34,7 @@ show profile["language"] + " total: " + total(scores);
 ```
 
 ## Current features
+- Relative local module imports with one-time loading and cycle detection
 - Variables, reassignment and lexical block scopes
 - Numbers, strings, booleans and `nil`
 - Arithmetic, comparison, equality and short-circuit logical operators
