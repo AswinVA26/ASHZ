@@ -10,6 +10,12 @@ This is the current experimental specification. The implementation and tests are
 - Arrays: `[value, value, ...]`
 - Maps: `{key: value, ...}`
 
+## Type annotations
+
+Variables may declare a type after the name: `let score: number = 10;`. Function parameters may be annotated individually, and a return type may follow the closing parenthesis: `fun greet(name: string): string { return "Hello " + name; }`.
+
+Supported types are `number`, `string`, `boolean`, `nil`, `array`, `map`, `function`, and `any`. An annotation is optional. Typed variables are checked at declaration and reassignment; typed parameters are checked when a function is called; annotated return values are checked when a function returns. Type checking currently occurs at runtime, not as a separate static analysis pass.
+
 ## Modules
 
 `import "relative/path.ashz";` loads a local `.ashz` file relative to the importing file. A module is evaluated once per interpreter run. Modules currently share the global environment and have no isolated namespace or exports. Absolute paths and paths escaping the project directory are rejected. Cyclic imports raise a runtime error.
