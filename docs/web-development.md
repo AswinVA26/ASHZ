@@ -50,6 +50,22 @@ Return a map with:
 
 String bodies are sent as UTF-8 text. Array and map bodies are JSON-encoded and default to an application/json content type.
 
+## JSON helpers
+
+- `json_parse(text)`: parse a JSON string into ASHZ maps, arrays, strings, numbers, booleans or `nil`. Invalid JSON raises an ASHZ runtime error.
+- `json_stringify(value)`: serialize an ASHZ value to a JSON string. Unsupported values and non-finite numbers raise an ASHZ runtime error.
+
+Example POST handler:
+
+```ashz
+if (request["path"] == "/api/echo" and request["method"] == "POST") {
+    let payload = json_parse(request["body"]);
+    return {"status": 200, "body": {"received": payload}};
+}
+```
+
+Try it with a JSON request body, for example `{"message":"hello"}` sent to `/api/echo` using POST.
+
 ## Current limitations
 
 This is an experimental, single-threaded development server bound to localhost. It is not suitable for public production deployment. It does not yet provide TLS, streaming, async I/O, WebSockets, production concurrency, robust request-size limits, or a security-reviewed middleware stack. Do not expose it directly to the public internet. These capabilities are planned for later milestones.
