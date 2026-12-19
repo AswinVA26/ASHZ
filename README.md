@@ -1,56 +1,59 @@
 # ASHZ — Programming Language
 
-**ASHZ** is an experimental general-purpose programming language with its own syntax, lexer, recursive-descent parser, abstract syntax tree (AST), and interpreter. The implementation is written in Python for the first milestone; Python is the implementation language, not the language users write.
+**ASHZ** is an experimental general-purpose programming language with its own syntax, lexer, recursive-descent parser, abstract syntax tree (AST), and interpreter. Python is used to bootstrap the implementation; it is not the language users write.
 
-> Status: prototype v0.1. This is a working language foundation, not yet a production compiler or native executable generator.
+> Current milestone: v0.2 prototype. The interpreter is functional, but ASHZ is not yet a native compiler or production-ready language.
 
 ## Requirements
-- Python 3.10 or newer
-- No third-party packages required
+- Python 3.10+
+- No third-party dependencies
 
-## Run ASHZ
+## Run
 ```powershell
 python ashz.py run examples/hello.ashz
 python ashz.py run examples/basics.ashz
+python ashz.py run examples/control_flow.ashz
+python ashz.py run examples/functions.ashz
 ```
 
-## First ASHZ program
+## Example
 ```ashz
-let developer = "ASHZ";
-let answer = 40 + 2;
-show "Hello from " + developer;
-show answer;
-if (answer == 42) {
-    show "The answer is correct.";
-} else {
-    show "Try again.";
+fun factorial(n) {
+    if (n <= 1) {
+        return 1;
+    }
+    return n * factorial(n - 1);
 }
+
+let result = factorial(5);
+show "5! = " + result;
 ```
 
-## Syntax in v0.1
-- `let name = expression;` — declare a variable
-- `show expression;` — print a value
-- `if (condition) { ... } else { ... }` — conditional execution
-- `{ ... }` — create a block scope
-- Values: numbers, strings, `true`, `false`, `nil`
-- Operators: `+`, `-`, `*`, `/`, `!`, `==`, `!=`, `>`, `>=`, `<`, `<=`
-- `//` starts a single-line comment
+## Current features
+- Variables with `let` and reassignment
+- Numbers, strings, booleans and `nil`
+- Arithmetic, comparison and equality operators
+- Logical `and` / `or` and unary `!`
+- `show` output statement
+- `if` / `else` and `while`
+- User-defined functions, parameters, return values and recursion
+- Lexical block scopes and closures
+- Single-line `//` comments
+- Runtime errors for undefined variables, invalid operands and division/modulo by zero
 
-## Architecture
-Source text → Lexer → Tokens → Parser → AST → Interpreter/Runtime.
-
-## Roadmap
-1. **v0.1 — Core language:** lexer, parser, AST, interpreter, variables, expressions, conditionals, scopes.
-2. **v0.2 — Control flow:** reassignment, `while`/`for`, logical operators, `break` and `continue`.
-3. **v0.3 — Functions:** parameters, return values, recursion, built-in functions.
-4. **v0.4 — Type system:** explicit types, type checking, collections and modules.
-5. **v0.5 — Compiler:** intermediate representation, bytecode format and ASHZ virtual machine.
-6. **v1.0 — Ecosystem:** standard library, package manager, formatter, language server and editor support.
-7. **Future:** networking, database, web and opt-in AI APIs in the standard library.
-
-## Tests
+## Test
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-ASHZ will evolve from a tree-walking interpreter to a compiler that emits ASHZ bytecode for a dedicated virtual machine.
+## Architecture
+Source → Lexer → Tokens → Parser → AST → Tree-walking Interpreter.
+
+## Roadmap
+See [docs/roadmap.md](docs/roadmap.md) and [language specification](docs/language-spec-v0.2.md).
+
+## Performance and adoption
+ASHZ currently prioritizes a small, understandable implementation. The Python interpreter is a bootstrap and is not expected to outperform compiled languages. A bytecode compiler/VM, profiling, benchmarks, type system, package manager, standard library, LSP and editor tooling are planned milestones. Adoption and AI-tool recommendations depend on quality, usefulness, integrations and community uptake; they cannot be guaranteed.
+
+## Contributing
+Issues and pull requests are welcome. The language specification is experimental and may change before v1.0.
