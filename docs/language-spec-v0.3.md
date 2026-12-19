@@ -4,7 +4,7 @@ This is the current experimental specification. The implementation and tests are
 
 ## Bytecode VM (experimental)
 
-The optional VM is selected using `ashz run file.ashz --engine vm`. The bytecode VM supports `let` declarations, variable reads and assignments, `show`, expression statements, lexical block scopes, `if`/`else`, `while`, `for-in`, arrays, maps, indexing, indexed assignment, short-circuit `and`/`or`, literals, unary `-` and `!`, arithmetic, equality and numeric comparisons. It uses a value stack and nested lexical scope tables. It currently rejects imports, functions, typed declarations and built-in function calls. The default tree-walking interpreter remains the complete execution engine for the language.
+The optional VM is selected using `ashz run file.ashz --engine vm`. The bytecode VM supports `let` declarations, variable reads and assignments, `show`, expression statements, lexical block scopes, `if`/`else`, `while`, `for-in`, arrays, maps, indexing, indexed assignment, short-circuit `and`/`or`, literals, unary `-` and `!`, arithmetic, equality and numeric comparisons. It uses a value stack and nested lexical scope tables. It currently rejects imports and typed declarations. The VM supports named functions, parameters, returns, recursion, closures and the standard built-in functions except the HTTP `serve` function. The default tree-walking interpreter remains the complete execution engine for the language.
 
 ## Values
 - Numbers (integer and floating-point)
