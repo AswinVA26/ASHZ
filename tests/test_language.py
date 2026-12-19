@@ -16,6 +16,10 @@ def execute(source):
 
 
 class LanguageTests(unittest.TestCase):
+    def test_keyword_lexemes_keep_first_character(self):
+        tokens = Lexer("return true false type").scan_tokens()
+        self.assertEqual([token.lexeme for token in tokens[:-1]], ["return", "true", "false", "type"])
+        self.assertEqual([token.type.name for token in tokens[:-1]], ["RETURN", "TRUE", "FALSE", "IDENTIFIER"])
     def test_string(self):
         self.assertEqual(execute('show "hello";'), "hello\n")
 
