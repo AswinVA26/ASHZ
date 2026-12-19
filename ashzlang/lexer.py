@@ -50,9 +50,12 @@ class Lexer:
         elif c=='"': self._string()
         elif c.isdigit(): self._number()
         elif c.isalpha() or c=="_":
-            while self.current < len(self.source) and (self.source[self.current].isalnum() or self.source[self.current]=="_"):
-                self.current += 1
-            word = self.source[self.start:self.current]
+            # Build from the already-consumed first character. This avoids
+            # depending on the scanner's start/current slice boundaries.
+            chars = [c]
+            while not self._end() and (self._peek().isalnum() or self._peek()=="_"):
+                chars.append(self._advance())
+            word = "".join(chars)
             self.tokens.append(Token(KEYWORDS.get(word, TokenType.IDENTIFIER), word, None, self.line))
         else: raise LexError(f"Unexpected character {c!r} at line {self.line}")
 
