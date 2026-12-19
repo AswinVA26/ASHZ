@@ -1,0 +1,8 @@
+let username: string = "ASHZ";
+let score: number = 100;
+
+fun welcome(name: string, points: number): string {
+    return "Hello " + name + ", score: " + str(points);
+}
+
+show welcome(username, score);
