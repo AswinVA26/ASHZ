@@ -45,6 +45,7 @@ show profile["language"] + " total: " + total(scores);
 - Mutable arrays, maps, indexing and indexed assignment
 - Built-ins: `len`, `type`, `str`, `number`, `clock`, `keys`, `values`, `has`, `push`, `pop`, `contains`, `upper`, `lower`, `trim`, `split`, `join`, `replace`, `starts_with`, `ends_with`, `abs`, `round`, `min`, `max`, `sqrt`, `json_parse`, `json_stringify`
 - Module syntax: `import "relative/path.ashz";` (modules share the importing program's global environment)
+- Type annotations are currently enforced at runtime; whole-program static analysis is not implemented yet.
 - Single-line `//` comments
 - Experimental localhost HTTP server with request maps, response maps and JSON responses (`serve`)
 
