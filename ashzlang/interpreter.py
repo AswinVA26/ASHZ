@@ -55,6 +55,12 @@ class Interpreter:
         self.environment.define("serve",NativeFunction("serve",2,self._serve))
         self.environment.define("json_parse",NativeFunction("json_parse",1,self._json_parse))
         self.environment.define("json_stringify",NativeFunction("json_stringify",1,self._json_stringify))
+        self.environment.define("keys",NativeFunction("keys",1,self._keys))
+        self.environment.define("values",NativeFunction("values",1,self._values))
+        self.environment.define("has",NativeFunction("has",2,self._has))
+        self.environment.define("push",NativeFunction("push",2,self._push))
+        self.environment.define("pop",NativeFunction("pop",1,self._pop))
+        self.environment.define("contains",NativeFunction("contains",2,self._contains))
 
     def _serve(self, port, handler):
         """Start a single-process development HTTP server."""
@@ -141,6 +147,47 @@ class Interpreter:
             return json.dumps(value, ensure_ascii=False, allow_nan=False)
         except (TypeError, ValueError) as exc:
             raise RuntimeAshError(f"json_stringify() cannot encode this value: {exc}")
+
+    def _keys(self,value):
+        if not isinstance(value,dict):
+            raise RuntimeAshError("keys() expects a map.")
+        return list(value.keys())
+
+    def _values(self,value):
+        if not isinstance(value,dict):
+            raise RuntimeAshError("values() expects a map.")
+        return list(value.values())
+
+    def _has(self,value,key):
+        if not isinstance(value,dict):
+            raise RuntimeAshError("has() expects a map as its first argument.")
+        try:
+            return key in value
+        except TypeError:
+            return False
+
+    def _push(self,value,item):
+        if not isinstance(value,list):
+            raise RuntimeAshError("push() expects an array as its first argument.")
+        value.append(item)
+        return len(value)
+
+    def _pop(self,value):
+        if not isinstance(value,list):
+            raise RuntimeAshError("pop() expects an array.")
+        if not value:
+            raise RuntimeAshError("pop() cannot remove an item from an empty array.")
+        return value.pop()
+
+    def _contains(self,value,item):
+        if isinstance(value,dict):
+            try:
+                return item in value
+            except TypeError:
+                return False
+        if isinstance(value,(list,str)):
+            return item in value
+        raise RuntimeAshError("contains() expects an array, map or string.")
 
     def _length(self,value):
         if isinstance(value,(str,list,dict)): return len(value)
