@@ -1,0 +1,2 @@
+import "shared.ashz";
+show greet("ASHZ");
