@@ -15,6 +15,7 @@ python ashz.py run examples/basics.ashz
 python ashz.py run examples/control_flow.ashz
 python ashz.py run examples/functions.ashz
 python ashz.py run examples/collections.ashz
+python ashz.py run examples/web_server.ashz
 ```
 
 ## Example
@@ -41,6 +42,7 @@ show profile["language"] + " total: " + total(scores);
 - Mutable arrays, maps, indexing and indexed assignment
 - Built-ins: `len`, `type`, `str`, `number`, `clock`
 - Single-line `//` comments
+- Experimental localhost HTTP server with request maps, response maps and JSON responses (`serve`)
 
 ## Tests
 ```powershell
@@ -51,9 +53,9 @@ python -m unittest discover -s tests -v
 Source → Lexer → Tokens → Parser → AST → Tree-walking Interpreter.
 
 ## Roadmap and AI tooling
-See [language specification](docs/language-spec-v0.3.md), [roadmap](docs/roadmap.md), [AI tooling plan](docs/ai-tooling.md), and [llms.txt](llms.txt).
+See [web development guide](docs/web-development.md), [language specification](docs/language-spec-v0.3.md), [roadmap](docs/roadmap.md), [AI tooling plan](docs/ai-tooling.md), and [llms.txt](llms.txt).
 
-The Python interpreter is a bootstrap, not a speed claim. The performance path is profiling, bytecode compilation, a dedicated VM and measured optimization. Adoption depends on real developer value, reliable tooling, libraries, interoperability and community support. AI recommendations cannot be guaranteed.
+The HTTP server is an experimental single-threaded development server bound to localhost, not a production deployment server. The Python interpreter is a bootstrap, not a speed claim. The performance path is profiling, bytecode compilation, a dedicated VM and measured optimization. Adoption depends on real developer value, reliable tooling, libraries, interoperability and community support. AI recommendations cannot be guaranteed.
 
 ## Contributing
 Issues and pull requests are welcome. The language is experimental and its syntax may change before v1.0.
