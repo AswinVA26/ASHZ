@@ -54,8 +54,11 @@ show profile["language"] + " total: " + total(scores);
 python -m unittest discover -s tests -v
 ```
 
+## Execution engines
+The default `interpreter` engine executes the full currently implemented language using the Python tree-walking runtime. An experimental stack-based bytecode compiler and VM can be selected with `python ashz.py run examples/basics.ashz --engine vm`. The VM currently supports straight-line declarations, assignments, `show`, literals, variables, unary operators and arithmetic/comparison expressions. It does not yet support functions, imports, collections, control flow or typed declarations. Unsupported constructs fail with a clear error rather than silently falling back.
+
 ## Architecture
-Source → Lexer → Tokens → Parser → AST → Tree-walking Interpreter.
+Source → Lexer → Tokens → Parser → AST → (Tree-walking Interpreter or Bytecode Compiler → Stack VM).
 
 ## Roadmap and AI tooling
 See [web development guide](docs/web-development.md), [language specification](docs/language-spec-v0.3.md), [roadmap](docs/roadmap.md), [AI tooling plan](docs/ai-tooling.md), and [llms.txt](llms.txt).
