@@ -2,106 +2,70 @@ from .tokens import Token, TokenType
 from .errors import LexError
 
 KEYWORDS = {
-    "let": TokenType.LET, "show": TokenType.SHOW, "if": TokenType.IF,
-    "else": TokenType.ELSE, "true": TokenType.TRUE,
-    "false": TokenType.FALSE, "nil": TokenType.NIL,
+    "let":TokenType.LET, "show":TokenType.SHOW, "if":TokenType.IF,
+    "else":TokenType.ELSE, "while":TokenType.WHILE, "fun":TokenType.FUN,
+    "return":TokenType.RETURN, "true":TokenType.TRUE, "false":TokenType.FALSE,
+    "nil":TokenType.NIL, "and":TokenType.AND, "or":TokenType.OR,
 }
 
 
 class Lexer:
     def __init__(self, source):
-        self.source = source
-        self.tokens = []
-        self.start = 0
-        self.current = 0
-        self.line = 1
+        self.source=source; self.tokens=[]; self.start=0; self.current=0; self.line=1
 
     def scan_tokens(self):
         while not self._end():
-            self.start = self.current
-            self._scan()
-        self.tokens.append(Token(TokenType.EOF, "", None, self.line))
+            self.start=self.current; self._scan()
+        self.tokens.append(Token(TokenType.EOF,"",None,self.line))
         return self.tokens
 
-    def _end(self):
-        return self.current >= len(self.source)
-
+    def _end(self): return self.current >= len(self.source)
     def _advance(self):
-        char = self.source[self.current]
-        self.current += 1
-        return char
-
-    def _peek(self):
-        return "\0" if self._end() else self.source[self.current]
-
-    def _match(self, char):
-        if self._end() or self.source[self.current] != char:
-            return False
-        self.current += 1
-        return True
-
-    def _add(self, kind, literal=None):
-        self.tokens.append(Token(kind, self.source[self.start:self.current], literal, self.line))
+        c=self.source[self.current]; self.current+=1; return c
+    def _peek(self): return "\\0" if self._end() else self.source[self.current]
+    def _match(self,c):
+        if self._end() or self.source[self.current]!=c: return False
+        self.current+=1; return True
+    def _add(self,k,v=None): self.tokens.append(Token(k,self.source[self.start:self.current],v,self.line))
 
     def _scan(self):
-        char = self._advance()
-        singles = {
-            "(": TokenType.LEFT_PAREN, ")": TokenType.RIGHT_PAREN,
-            "{": TokenType.LEFT_BRACE, "}": TokenType.RIGHT_BRACE,
-            ";": TokenType.SEMICOLON, "+": TokenType.PLUS,
-            "-": TokenType.MINUS, "*": TokenType.STAR,
-        }
-        if char in singles:
-            self._add(singles[char])
-        elif char == "!":
-            self._add(TokenType.BANG_EQUAL if self._match("=") else TokenType.BANG)
-        elif char == "=":
-            self._add(TokenType.EQUAL_EQUAL if self._match("=") else TokenType.EQUAL)
-        elif char == ">":
-            self._add(TokenType.GREATER_EQUAL if self._match("=") else TokenType.GREATER)
-        elif char == "<":
-            self._add(TokenType.LESS_EQUAL if self._match("=") else TokenType.LESS)
-        elif char == "/":
+        c=self._advance()
+        singles={"(":TokenType.LEFT_PAREN,")":TokenType.RIGHT_PAREN,"{":TokenType.LEFT_BRACE,
+                 "}":TokenType.RIGHT_BRACE,",":TokenType.COMMA,".":TokenType.DOT,
+                 ";":TokenType.SEMICOLON,"+":TokenType.PLUS,"-":TokenType.MINUS,
+                 "*":TokenType.STAR,"%":TokenType.PERCENT}
+        if c in singles: self._add(singles[c])
+        elif c=="!": self._add(TokenType.BANG_EQUAL if self._match("=") else TokenType.BANG)
+        elif c=="=": self._add(TokenType.EQUAL_EQUAL if self._match("=") else TokenType.EQUAL)
+        elif c==">": self._add(TokenType.GREATER_EQUAL if self._match("=") else TokenType.GREATER)
+        elif c=="<": self._add(TokenType.LESS_EQUAL if self._match("=") else TokenType.LESS)
+        elif c=="/":
             if self._match("/"):
-                while self._peek() != "\n" and not self._end():
-                    self._advance()
-            else:
-                self._add(TokenType.SLASH)
-        elif char in " \r\t":
-            pass
-        elif char == "\n":
-            self.line += 1
-        elif char == '"':
-            self._string()
-        elif char.isdigit():
-            self._number()
-        elif char.isalpha() or char == "_":
-            self._identifier()
-        else:
-            raise LexError(f"Unexpected character {char!r} at line {self.line}")
+                while self._peek()!="\\n" and not self._end(): self._advance()
+            else: self._add(TokenType.SLASH)
+        elif c in " \\r\\t": pass
+        elif c=="\\n": self.line+=1
+        elif c=='"': self._string()
+        elif c.isdigit(): self._number()
+        elif c.isalpha() or c=="_": self._identifier()
+        else: raise LexError(f"Unexpected character {c!r} at line {self.line}")
 
     def _string(self):
-        while self._peek() != '"' and not self._end():
-            if self._peek() == "\n":
-                self.line += 1
+        while self._peek()!='"' and not self._end():
+            if self._peek()=="\\n": self.line+=1
             self._advance()
-        if self._end():
-            raise LexError(f"Unterminated string at line {self.line}")
-        self._advance()
-        self._add(TokenType.STRING, self.source[self.start + 1:self.current - 1])
+        if self._end(): raise LexError(f"Unterminated string at line {self.line}")
+        self._advance(); self._add(TokenType.STRING,self.source[self.start+1:self.current-1])
 
     def _number(self):
-        while self._peek().isdigit():
+        while self._peek().isdigit(): self._advance()
+        if self._peek()=="." and self.current+1<len(self.source) and self.source[self.current+1].isdigit():
             self._advance()
-        if self._peek() == "." and self.current + 1 < len(self.source) and self.source[self.current + 1].isdigit():
-            self._advance()
-            while self._peek().isdigit():
-                self._advance()
-        number = float(self.source[self.start:self.current])
-        self._add(TokenType.NUMBER, int(number) if number.is_integer() else number)
+            while self._peek().isdigit(): self._advance()
+        n=float(self.source[self.start:self.current])
+        self._add(TokenType.NUMBER,int(n) if n.is_integer() else n)
 
     def _identifier(self):
-        while self._peek().isalnum() or self._peek() == "_":
-            self._advance()
-        word = self.source[self.start:self.current]
-        self._add(KEYWORDS.get(word, TokenType.IDENTIFIER))
+        while self._peek().isalnum() or self._peek()=="_": self._advance()
+        word=self.source[self.start:self.current]
+        self._add(KEYWORDS.get(word,TokenType.IDENTIFIER))
