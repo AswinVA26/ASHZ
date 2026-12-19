@@ -67,4 +67,4 @@ Built-ins require the exact number of arguments shown by their call behavior.
 Functions support named parameters, return values and recursion. `if`, `else`, `while`, and `for` are supported. Logical operators `and` and `or` short-circuit and return operand values.
 
 ## Current limitations
-No classes, isolated module namespaces/exports, exceptions, async tasks, static analysis/type inference, iterators as objects, native compilation or bytecode VM yet. The current interpreter is a Python bootstrap implementation.
+No classes, isolated module namespaces/exports, exceptions, async tasks, static analysis/type inference, iterators as objects or native compilation. The bytecode VM remains experimental and does not yet support module imports, typed declarations or the HTTP server builtin. The current interpreter is a Python bootstrap implementation.
