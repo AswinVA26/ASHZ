@@ -158,7 +158,7 @@ show sqrt(81);
 """
         self.assertEqual(
             execute(source),
-            'ASHZ\\nlanguage\\nhello\\n[red, green, blue]\\na-b-c\\nhello ASHZ\\ntrue\\ntrue\\n7\\n4\\n4\\n9\\n9.0\\n'
+            'ASHZ\nlanguage\nhello\n[red, green, blue]\na-b-c\nhello ASHZ\ntrue\ntrue\n7\n4\n4\n9\n9.0\n'
         )
 
     def test_string_and_math_helpers_validate_inputs(self):
