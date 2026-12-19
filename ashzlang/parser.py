@@ -19,9 +19,10 @@ class Parser:
         if self._match(TokenType.FUN): return self._function()
         if self._match(TokenType.LET):
             name=self._consume(TokenType.IDENTIFIER,"Expected variable name.")
+            type_name=self._type_annotation() if self._match(TokenType.COLON) else None
             self._consume(TokenType.EQUAL,"Expected '=' after variable name.")
             value=self._expression(); self._match(TokenType.SEMICOLON)
-            return Let(name,value)
+            return Let(name,value,type_name)
         return self._statement()
 
     def _function(self):
