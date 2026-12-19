@@ -23,7 +23,7 @@ class Lexer:
     def _end(self): return self.current >= len(self.source)
     def _advance(self):
         c=self.source[self.current]; self.current+=1; return c
-    def _peek(self): return "\\0" if self._end() else self.source[self.current]
+    def _peek(self): return "\0" if self._end() else self.source[self.current]
     def _match(self,c):
         if self._end() or self.source[self.current]!=c: return False
         self.current+=1; return True
@@ -43,10 +43,10 @@ class Lexer:
         elif c=="<": self._add(TokenType.LESS_EQUAL if self._match("=") else TokenType.LESS)
         elif c=="/":
             if self._match("/"):
-                while self._peek()!="\\n" and not self._end(): self._advance()
+                while self._peek()!="\n" and not self._end(): self._advance()
             else: self._add(TokenType.SLASH)
-        elif c in " \\r\\t": pass
-        elif c=="\\n": self.line+=1
+        elif c in " \r\t": pass
+        elif c=="\n": self.line+=1
         elif c=='"': self._string()
         elif c.isdigit(): self._number()
         elif c.isalpha() or c=="_":
@@ -61,7 +61,7 @@ class Lexer:
 
     def _string(self):
         while self._peek()!='"' and not self._end():
-            if self._peek()=="\\n": self.line+=1
+            if self._peek()=="\n": self.line+=1
             self._advance()
         if self._end(): raise LexError(f"Unterminated string at line {self.line}")
         self._advance(); self._add(TokenType.STRING,self.source[self.start+1:self.current-1])
