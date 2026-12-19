@@ -24,6 +24,8 @@ class Index: collection: object; index: object; bracket: object
 @dataclass
 class IndexAssign: collection: object; index: object; value: object; bracket: object
 @dataclass
+class Import: path: object
+@dataclass
 class Let: name: object; initializer: object
 @dataclass
 class Function: name: object; params: list; body: list
