@@ -3,9 +3,10 @@ from .errors import LexError
 
 KEYWORDS = {
     "let":TokenType.LET, "show":TokenType.SHOW, "if":TokenType.IF,
-    "else":TokenType.ELSE, "while":TokenType.WHILE, "fun":TokenType.FUN,
-    "return":TokenType.RETURN, "true":TokenType.TRUE, "false":TokenType.FALSE,
-    "nil":TokenType.NIL, "and":TokenType.AND, "or":TokenType.OR,
+    "else":TokenType.ELSE, "while":TokenType.WHILE, "for":TokenType.FOR,
+    "in":TokenType.IN, "fun":TokenType.FUN, "return":TokenType.RETURN,
+    "true":TokenType.TRUE, "false":TokenType.FALSE, "nil":TokenType.NIL,
+    "and":TokenType.AND, "or":TokenType.OR,
 }
 
 
@@ -31,7 +32,8 @@ class Lexer:
     def _scan(self):
         c=self._advance()
         singles={"(":TokenType.LEFT_PAREN,")":TokenType.RIGHT_PAREN,"{":TokenType.LEFT_BRACE,
-                 "}":TokenType.RIGHT_BRACE,",":TokenType.COMMA,".":TokenType.DOT,
+                 "}":TokenType.RIGHT_BRACE,"[":TokenType.LEFT_BRACKET,"]":TokenType.RIGHT_BRACKET,
+                 ",":TokenType.COMMA,".":TokenType.DOT,":":TokenType.COLON,
                  ";":TokenType.SEMICOLON,"+":TokenType.PLUS,"-":TokenType.MINUS,
                  "*":TokenType.STAR,"%":TokenType.PERCENT}
         if c in singles: self._add(singles[c])
