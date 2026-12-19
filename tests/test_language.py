@@ -41,6 +41,18 @@ class LanguageTests(unittest.TestCase):
         source = "fun fact(n) { if (n <= 1) { return 1; } return n * fact(n - 1); } show fact(5);"
         self.assertEqual(execute(source), "120\n")
 
+    def test_array_index_and_mutation(self):
+        self.assertEqual(execute("let a = [2, 4]; a[1] = 9; show a[1];"), "9\n")
+
+    def test_map_lookup_and_assignment(self):
+        self.assertEqual(execute('let m = {"name": "ASHZ"}; m["version"] = 3; show m["name"]; show m["version"];'), "ASHZ\n3\n")
+
+    def test_for_in_and_len(self):
+        self.assertEqual(execute("let a = [1, 2, 3]; let s = 0; for (n in a) { s = s + n; } show s; show len(a);"), "6\n3\n")
+
+    def test_type_and_number(self):
+        self.assertEqual(execute('show type([1]); show number("42");'), "array\n42\n")
+
 
 if __name__ == "__main__":
     unittest.main()
