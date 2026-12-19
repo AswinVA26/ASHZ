@@ -55,7 +55,7 @@ python -m unittest discover -s tests -v
 ```
 
 ## Execution engines
-The default `interpreter` engine executes the full currently implemented language using the Python tree-walking runtime. An experimental stack-based bytecode compiler and VM can be selected with `python ashz.py run examples/basics.ashz --engine vm`. The VM currently supports straight-line declarations, assignments, `show`, literals, variables, unary operators and arithmetic/comparison expressions. It does not yet support functions, imports, collections, control flow or typed declarations. Unsupported constructs fail with a clear error rather than silently falling back.
+The default `interpreter` engine executes the full currently implemented language using the Python tree-walking runtime. An experimental stack-based bytecode compiler and VM can be selected with `python ashz.py run examples/basics.ashz --engine vm`. The VM supports declarations, assignments, `show`, lexical block scopes, `if`/`else`, `while`, `for-in`, arrays, maps, indexing, indexed assignment, short-circuit logical operators, literals, unary operators and arithmetic/comparison expressions. It does not yet support functions, imports, typed declarations or built-in function calls. Unsupported constructs fail clearly rather than silently falling back. Unsupported constructs fail with a clear error rather than silently falling back.
 
 ## Architecture
 Source → Lexer → Tokens → Parser → AST → (Tree-walking Interpreter or Bytecode Compiler → Stack VM).
