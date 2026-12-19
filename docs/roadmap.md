@@ -4,6 +4,8 @@
 - [x] v0.2: reassignment, while loops, logical operators, functions, returns and recursion.
 - [x] v0.3 prototype: arrays, maps, indexing, for-in loops, basic built-ins and expanded tests.
 - [ ] v0.3 follow-up: polished diagnostics, formatter, escape sequences, robust map-key validation and standard library modules.
+- [x] v0.4 web foundation (experimental): localhost HTTP server, request/response maps, JSON response encoding and a runnable web example.
+- [ ] v0.4 web expansion: safe request limits, route helpers, JSON parsing, middleware, server lifecycle controls and production-grade concurrency/security.
 - [ ] v0.4: static type annotations, type checker, generics design and module system.
 - [ ] v0.5: bytecode instruction set, compiler, virtual machine, disassembler and performance benchmarks.
 - [ ] v0.6: package manager, lockfile, standard library and cross-platform installer.
