@@ -140,6 +140,33 @@ show contains("ASHZ", "HZ");
         with self.assertRaises(RuntimeAshError):
             Interpreter().interpret(program)
 
+    def test_string_and_math_standard_library(self):
+        source = """
+show upper("ashz");
+show lower("LANGUAGE");
+show trim("  hello  ");
+show split("red,green,blue", ",");
+show join("-", ["a", "b", "c"]);
+show replace("hello world", "world", "ASHZ");
+show starts_with("ASHZ", "AS");
+show ends_with("ASHZ", "HZ");
+show abs(-7);
+show round(3.6);
+show min(4, 9);
+show max(4, 9);
+show sqrt(81);
+"""
+        self.assertEqual(
+            execute(source),
+            'ASHZ\\nlanguage\\nhello\\n[red, green, blue]\\na-b-c\\nhello ASHZ\\ntrue\\ntrue\\n7\\n4\\n4\\n9\\n9.0\\n'
+        )
+
+    def test_string_and_math_helpers_validate_inputs(self):
+        for source in ['show upper(4);', 'show split("abc", "");', 'show sqrt(-1);']:
+            program = Parser(Lexer(source).scan_tokens()).parse()
+            with self.assertRaises(RuntimeAshError):
+                Interpreter().interpret(program)
+
     def test_type_and_number(self):
         self.assertEqual(execute('show type([1]); show number("42");'), "array\n42\n")
 
