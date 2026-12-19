@@ -4,6 +4,7 @@ from .errors import RuntimeAshError
 import time
 import json
 import math
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlsplit, parse_qs
 
@@ -46,8 +47,12 @@ class NativeFunction:
 
 
 class Interpreter:
-    def __init__(self):
+    def __init__(self, module_dir=None):
         self.environment=Environment()
+        self.module_dir=Path(module_dir).resolve() if module_dir else Path.cwd().resolve()
+        self._module_dirs=[self.module_dir]
+        self._imported_modules=set()
+        self._active_modules=[]
         self.environment.define("len",NativeFunction("len",1,self._length))
         self.environment.define("type",NativeFunction("type",1,self._type_name))
         self.environment.define("str",NativeFunction("str",1,self._stringify))
@@ -274,8 +279,42 @@ class Interpreter:
     def interpret(self,statements):
         for statement in statements: self._execute(statement)
 
+    def _import_module(self, statement):
+        requested = Path(statement.path.literal)
+        if requested.is_absolute():
+            raise RuntimeAshError(f"Imports must use relative paths at line {statement.path.line}.")
+        candidate = (self._module_dirs[-1] / requested).resolve()
+        try:
+            candidate.relative_to(self.module_dir)
+        except ValueError:
+            raise RuntimeAshError(f"Import path escapes the project directory at line {statement.path.line}.")
+        if candidate.suffix != ".ashz":
+            raise RuntimeAshError(f"ASHZ modules must use the .ashz extension at line {statement.path.line}.")
+        if not candidate.is_file():
+            raise RuntimeAshError(f"Module not found: {requested} at line {statement.path.line}.")
+        if candidate in self._active_modules:
+            chain = " -> ".join(p.name for p in self._active_modules + [candidate])
+            raise RuntimeAshError(f"Cyclic module import: {chain}.")
+        if candidate in self._imported_modules:
+            return
+        from .lexer import Lexer
+        from .parser import Parser
+        try:
+            source = candidate.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise RuntimeAshError(f"Could not read module {requested}: {exc}")
+        self._active_modules.append(candidate)
+        self._module_dirs.append(candidate.parent)
+        try:
+            self.interpret(Parser(Lexer(source).scan_tokens()).parse())
+            self._imported_modules.add(candidate)
+        finally:
+            self._module_dirs.pop()
+            self._active_modules.pop()
+
     def _execute(self,s):
-        if isinstance(s,Let): self.environment.define(s.name.lexeme,self._eval(s.initializer))
+        if isinstance(s,Import): self._import_module(s)
+        elif isinstance(s,Let): self.environment.define(s.name.lexeme,self._eval(s.initializer))
         elif isinstance(s,Function): self.environment.define(s.name.lexeme,UserFunction(s,self.environment))
         elif isinstance(s,Show): print(self._stringify(self._eval(s.expression)))
         elif isinstance(s,ExpressionStatement): self._eval(s.expression)
