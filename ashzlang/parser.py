@@ -40,6 +40,13 @@ class Parser:
         self._consume(TokenType.LEFT_BRACE,"Expected '{' before function body.")
         return Function(name,params,self._block(),param_types,return_type)
 
+    def _type_annotation(self):
+        token=self._consume(TokenType.IDENTIFIER,"Expected a type name.")
+        allowed={"number","string","boolean","nil","array","map","function","any"}
+        if token.lexeme not in allowed:
+            raise self._error(token,f"Unknown type '{token.lexeme}'.")
+        return token
+
     def _statement(self):
         if self._match(TokenType.SHOW):
             e=self._expression(); self._match(TokenType.SEMICOLON); return Show(e)
