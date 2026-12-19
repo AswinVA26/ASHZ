@@ -11,7 +11,7 @@ class TokenType(Enum):
     IDENTIFIER=auto(); STRING=auto(); NUMBER=auto()
     LET=auto(); SHOW=auto(); IF=auto(); ELSE=auto(); WHILE=auto(); FOR=auto(); IN=auto()
     FUN=auto(); RETURN=auto(); TRUE=auto(); FALSE=auto(); NIL=auto()
-    AND=auto(); OR=auto(); EOF=auto()
+    AND=auto(); OR=auto(); IMPORT=auto(); EOF=auto()
 
 
 @dataclass(frozen=True)
