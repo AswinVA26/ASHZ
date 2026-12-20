@@ -1,70 +1,213 @@
-# ASHZ Language Specification — Prototype 0.11
+# ASHZ Language Specification — Experimental 0.23
 
-This is the current experimental specification. The implementation and tests are authoritative where this document is unclear.
+**Status:** Alpha / developer preview. This document describes the current implementation, not a frozen compatibility contract. The automated tests are the executable conformance reference. Unsupported behavior is not implied by examples.
 
-## Bytecode VM (experimental)
+## 1. Source files and execution
 
-The optional VM is selected using `ashz run file.ashz --engine vm`. The bytecode VM supports `let` declarations, variable reads and assignments, `show`, expression statements, lexical block scopes, `if`/`else`, `while`, `for-in`, arrays, maps, indexing, indexed assignment, short-circuit `and`/`or`, literals, unary `-` and `!`, arithmetic, equality and numeric comparisons. It uses a value stack and nested lexical scope tables. It supports typed variable declarations and assignments, typed function parameters and return values, named functions, recursion, closures and standard built-ins except HTTP `serve`. It currently rejects module imports. The default tree-walking interpreter remains the complete execution engine for the language.
+ASHZ source files use the `.ashz` extension and UTF-8 encoding. The current implementation is bootstrapped in Python 3.10 or later; Python is the implementation host, not the language users write.
 
-## Values
-- Numbers (integer and floating-point)
-- Strings in double quotes
-- Booleans: `true`, `false`
-- Null-like value: `nil`
-- Arrays: `[value, value, ...]`
-- Maps: `{key: value, ...}`
+The default engine is the tree-walking interpreter. The optional stack-based bytecode VM is selected with:
 
-## Type annotations
-
-Variables may declare a type after the name: `let score: number = 10;`. Function parameters may be annotated individually, and a return type may follow the closing parenthesis: `fun greet(name: string): string { return "Hello " + name; }`.
-
-Supported types are `number`, `string`, `boolean`, `nil`, `array`, `map`, `function`, and `any`. An annotation is optional. Typed variables are checked at declaration and reassignment; typed parameters are checked when a function is called; annotated return values are checked when a function returns. Type checking currently occurs at runtime, not as a separate static analysis pass.
-
-## Modules
-
-`import "relative/path.ashz";` loads a local `.ashz` file relative to the importing file. A module is evaluated once per interpreter run. Modules currently share the global environment and have no isolated namespace or exports. Absolute paths and paths escaping the project directory are rejected. Cyclic imports raise a runtime error.
-
-## Statements
-```ebnf
-importDecl = "import" STRING ";" ;
-variableDecl = "let" IDENTIFIER "=" expression ";" ;
-functionDecl = "fun" IDENTIFIER "(" parameters? ")" block ;
-forStatement = "for" "(" "let"? IDENTIFIER "in" expression ")" statement ;
-whileStatement = "while" "(" expression ")" statement ;
+```powershell
+ashz run path/to/program.ashz --engine vm
 ```
 
-Semicolons may currently be omitted at statement endings. Blocks use braces.
+Both CLI engines resolve relative module imports from the directory containing the entry source file. Imported modules resolve their own relative imports from their own directory.
 
-## Collections
-Arrays are ordered, mutable, zero-based sequences. Read and write elements using `items[index]`. The `+` operator concatenates two arrays.
+## 2. Lexical elements
 
-Maps store key/value pairs and support lookup and assignment using `data[key]`. Map keys must be hashable by the host runtime; current errors for unusual key types may be less polished than normal runtime errors.
+### 2.1 Identifiers and keywords
 
-The `for (item in collection)` loop iterates array values, map keys or string characters. The loop variable is scoped to the loop.
+Identifiers begin with an ASCII letter or underscore and continue with letters, digits or underscores. Keywords are:
 
-## Built-in functions
-- `len(value)`: length of a string, array or map.
-- `type(value)`: returns `number`, `string`, `boolean`, `nil`, `array`, `map` or `function`.
-- `str(value)`: convert a value to its display string.
-- `number(value)`: convert a numeric string or number to a number.
-- `clock()`: current Unix time in seconds.
-- `keys(map)`: return an array containing a map’s keys.
-- `values(map)`: return an array containing a map’s values.
-- `has(map, key)`: return whether a map contains a key.
-- `push(array, value)`: append a value and return the new array length.
-- `pop(array)`: remove and return the last array value; an empty array is an error.
-- `contains(collection, value)`: test membership in an array or string, or test key presence in a map.
-- `upper(string)`, `lower(string)`, `trim(string)`: return a case-converted or whitespace-trimmed string.
-- `split(string, separator)`: split a string into an array; the separator cannot be empty.
-- `join(separator, array)`: join an array of strings.
-- `replace(string, old, new)`: replace all matching substrings.
-- `starts_with(string, prefix)`, `ends_with(string, suffix)`: return a boolean.
-- `abs(number)`, `round(number)`, `min(number, number)`, `max(number, number)`, `sqrt(number)`: basic numeric utilities; square root rejects negative input.
+`let`, `show`, `if`, `else`, `while`, `for`, `in`, `fun`, `return`, `true`, `false`, `nil`, `and`, `or`, and `import`.
 
-Built-ins require the exact number of arguments shown by their call behavior.
+### 2.2 Literals
 
-## Functions and control flow
-Functions support named parameters, return values and recursion. `if`, `else`, `while`, and `for` are supported. Logical operators `and` and `or` short-circuit and return operand values.
+- Numbers: integers and decimal floating-point literals.
+- Strings: double-quoted text.
+- Booleans: `true` and `false`.
+- Null-like value: `nil`.
+- Arrays: `[value, value, ...]`.
+- Maps: `{key: value, ...}`.
 
-## Current limitations
-No classes, isolated module namespaces/exports, exceptions, async tasks, static analysis/type inference, iterators as objects or native compilation. The bytecode VM remains experimental. HTTP `serve` is interpreter-only. The current interpreter is a Python bootstrap implementation.
+Strings support the escapes `\\\"`, `\\\\`, `\\n`, `\\r`, `\\t`, and `\\0`. Unknown escapes and unterminated strings are errors.
+
+A `//` comment continues to the end of its line. There are no block comments.
+
+Whitespace and newlines separate tokens. Semicolons are optional statement terminators in the current parser; using them consistently is recommended.
+
+## 3. Types and values
+
+The language has these annotation names:
+
+| Type | Values |
+|---|---|
+| `number` | Integer and floating-point numbers |
+| `string` | Strings |
+| `boolean` | `true` and `false` |
+| `nil` | The `nil` value |
+| `array` | Mutable ordered arrays |
+| `map` | Mutable key/value maps |
+| `function` | User and built-in functions |
+| `any` | An unconstrained/dynamic value |
+
+Annotations are optional. The language does not currently provide generic types, union types, user-defined types or static type inference.
+
+## 4. Statements and declarations
+
+### 4.1 Variables
+
+```ashz
+let score = 10;
+let label: string = "ASHZ";
+score = score + 5;
+```
+
+Variables can be reassigned. A declared annotation is enforced by the interpreter and VM at runtime. The static checker also checks supported, statically knowable initializers and assignments.
+
+### 4.2 Functions
+
+```ashz
+fun greet(name: string): string {
+    return "Hello " + name;
+}
+show greet("developer");
+```
+
+Functions support parameters, return values, recursion and closures. Parameter and return annotations are optional. Runtime type checks apply to annotated parameters and return values.
+
+### 4.3 Control flow
+
+```ashz
+if (score > 10) {
+    show "high";
+} else {
+    show "low";
+}
+
+while (score > 0) {
+    score = score - 1;
+}
+
+for (item in [1, 2, 3]) {
+    show item;
+}
+```
+
+The supported statements are `show`, expression statements, `return`, `if/else`, `while`, `for-in`, blocks, variable declarations, function declarations and imports. `for (item in collection)` iterates array values, map keys or string characters. The loop variable is scoped to the loop.
+
+### 4.4 Expressions and operators
+
+From higher to lower precedence:
+
+1. Function calls and indexing: `f(x)`, `items[index]`
+2. Unary: `!`, unary `-`
+3. Multiplicative: `*`, `/`, `%`
+4. Additive: `+`, `-`
+5. Comparisons: `<`, `<=`, `>`, `>=`
+6. Equality: `==`, `!=`
+7. Logical AND: `and`
+8. Logical OR: `or`
+9. Assignment: `=`
+
+Logical operators short-circuit and return operand values at runtime. The static checker currently treats logical operands as boolean-oriented and can reject non-boolean statically known operands. Equality returns a boolean. Numeric comparisons and arithmetic are supported; `+` also concatenates strings and arrays in the runtime.
+
+## 5. Collections
+
+Arrays are ordered, mutable and zero-based. They support indexing, indexed assignment and concatenation with `+`.
+
+Maps support key lookup and assignment through `map[key]`. Keys must be hashable by the host runtime. Some invalid key cases may still produce less polished diagnostics.
+
+Examples:
+
+```ashz
+let values = [10, 20];
+values[0] = 15;
+push(values, 30);
+
+let user = {"name": "Ash", "active": true};
+show user["name"];
+show has(user, "active");
+```
+
+## 6. Built-in functions
+
+The current runtime provides:
+
+| Built-in | Purpose |
+|---|---|
+| `len(value)` | Length of a string, array or map |
+| `type(value)` | Runtime type name |
+| `str(value)` | Convert a value to display text |
+| `number(value)` | Convert a numeric string or number |
+| `clock()` | Unix time in seconds |
+| `keys(map)`, `values(map)` | Return map keys or values as arrays |
+| `has(map, key)` | Test whether a map contains a key |
+| `push(array, value)`, `pop(array)` | Append or remove the final array element |
+| `contains(collection, value)` | Membership test for arrays/strings or key presence in maps |
+| `upper(string)`, `lower(string)`, `trim(string)` | String case and whitespace helpers |
+| `split(string, separator)`, `join(separator, array)` | Split or join strings |
+| `replace(string, old, new)` | Replace matching substrings |
+| `starts_with(string, prefix)`, `ends_with(string, suffix)` | String prefix/suffix tests |
+| `abs(number)`, `round(number)`, `min(a, b)`, `max(a, b)`, `sqrt(number)` | Numeric helpers |
+| `json_parse(string)`, `json_stringify(value)` | JSON conversion |
+| `serve(port, handler)` | Experimental interpreter HTTP server |
+
+Built-ins validate argument counts and applicable argument types at runtime. `serve` is interpreter-only and is not available in the bytecode VM. It is a local development server, not a production server.
+
+## 7. Modules
+
+A module is imported using a quoted relative path:
+
+```ashz
+import "lib/math.ashz";
+show double(21);
+```
+
+Imports are evaluated once per program execution. Modules currently share the program's global environment; there are no isolated module namespaces or explicit exports. Absolute paths, paths escaping the project root, non-`.ashz` files and cyclic imports are rejected.
+
+Both interpreter and bytecode VM support relative imports. The CLI anchors the root directory to the entry file; nested imports are resolved relative to the importing module. The static checker does not load imported files or resolve imported declarations, so imported names are outside its reliable static analysis.
+
+## 8. Static checking
+
+Run:
+
+```powershell
+ashz check examples/typed.ashz
+```
+
+The command parses the source and runs the lightweight `TypeChecker` without executing the program. It checks declared variable initializers and assignments, annotated function arguments and returns, known function arity, and selected operator/collection constraints.
+
+This is an intentionally limited analysis, not a sound type system. Dynamic or unresolved values are treated as `any`; imported declarations are not loaded; branch-sensitive flow, complete control-flow return analysis, inferred collection element types and all runtime behavior are not proven. A successful check does not guarantee that execution will succeed. Runtime type checks remain active in both engines.
+
+## 9. Bytecode VM
+
+The experimental VM compiles and executes declarations, assignments, functions, recursion, closures, blocks, conditionals, loops, arrays, maps, indexing, logical short-circuiting, arithmetic/comparison expressions, built-ins and relative imports. It uses a stack and lexical scope tables.
+
+```powershell
+ashz run examples/basics.ashz --engine vm
+ashz disassemble examples/basics.ashz
+```
+
+The VM is experimental and is not claimed to be faster than the interpreter. HTTP `serve` remains interpreter-only. The VM and interpreter are intended to converge, but engine-specific differences and limitations may remain.
+
+## 10. Tooling
+
+The CLI currently provides `run`, `check`, `format`, `disassemble`, `lsp`, `init` and `pkg`. The stdio LSP provides diagnostics, completion, hover, local go-to-definition, document symbols, formatting, signature help, rename and Find All References. Cross-file symbol resolution and workspace-wide reverse-reference discovery are incomplete. The VS Code extension is an initial scaffold and remains under validation.
+
+The package manager supports project initialization and local vendored package add/list/remove operations. There is no remote package registry.
+
+## 11. Known limitations
+
+ASHZ does not currently provide classes, exceptions, async tasks, generic or union types, isolated module exports, object-oriented inheritance, a remote package registry, native compilation or production-grade HTTP hosting. The interpreter is a Python bootstrap implementation. The VM, static checker, package tooling and editor integration are experimental.
+
+## 12. Conformance and compatibility
+
+The test suite is the executable reference for currently implemented behavior:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+Until a stable 1.0 specification is published, syntax and behavior may change without compatibility guarantees. Features described as experimental or incomplete must not be treated as stable APIs.
