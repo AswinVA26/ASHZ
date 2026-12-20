@@ -29,14 +29,14 @@ def execute(source):
 
 class LanguageTests(unittest.TestCase):
     def test_lexer_tracks_columns_across_lines(self):
-        tokens = Lexer("let value = 1;\\n  show value;").scan_tokens()
+        tokens = Lexer("let value = 1;\n  show value;").scan_tokens()
         show_token = next(token for token in tokens if token.lexeme == "show")
         self.assertEqual((show_token.line, show_token.column), (2, 3))
 
     def test_lexer_error_includes_line_and_column(self):
         from ashzlang.errors import LexError
         with self.assertRaises(LexError) as caught:
-            Lexer("let value = 1;\\n  show @;").scan_tokens()
+            Lexer("let value = 1;\n  show @;").scan_tokens()
         self.assertEqual((caught.exception.line, caught.exception.column), (2, 8))
 
     def test_parser_error_includes_line_and_column(self):
