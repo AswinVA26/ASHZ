@@ -148,6 +148,26 @@ show result;
             with self.assertRaises(TypeCheckError):
                 TypeChecker().check(program)
 
+    def test_static_type_checker_rejects_missing_return_path(self):
+        source = 'fun score(active: boolean): number { if (active) { return 10; } }'
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        with self.assertRaisesRegex(TypeCheckError, "does not return a value on every path"):
+            TypeChecker().check(program)
+
+    def test_static_type_checker_accepts_returns_from_both_if_branches(self):
+        source = """
+fun score(active: boolean): number {
+    if (active) {
+        return 10;
+    } else {
+        return 0;
+    }
+}
+show score(true);
+"""
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        self.assertTrue(TypeChecker().check(program))
+
     def test_static_type_checker_rejects_wrong_function_argument_and_return(self):
         bad_argument = 'fun greet(name: string): string { return name; } greet(42);'
         program = Parser(Lexer(bad_argument).scan_tokens()).parse()
