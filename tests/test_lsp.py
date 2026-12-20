@@ -101,6 +101,33 @@ class LanguageServerTests(unittest.TestCase):
         self.assertEqual(notification["params"]["uri"], "file:///demo.ashz")
         self.assertTrue(notification["params"]["diagnostics"])
 
+    def test_initialize_advertises_prepare_rename(self):
+        server, output = self.make_server()
+        server._handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+        response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+        self.assertTrue(response["result"]["capabilities"]["renameProvider"]["prepareProvider"])
+
+    def test_prepare_rename_returns_identifier_range(self):
+        source = "let total = 4; show total;"
+        result = ASHZLanguageServer._prepare_rename(source, {"line": 0, "character": 21})
+        self.assertEqual(result["placeholder"], "total")
+        self.assertEqual(result["range"]["start"], {"line": 0, "character": 20})
+
+    def test_rename_changes_identifiers_but_not_strings_or_comments(self):
+        server, _ = self.make_server()
+        uri = "file:///demo.ashz"
+        source = 'let total = 4; show total; show "total"; // total'
+        result = server._rename(uri, source, {"line": 0, "character": 5}, "sum")
+        edits = result["changes"][uri]
+        self.assertEqual(len(edits), 2)
+        self.assertTrue(all(edit["newText"] == "sum" for edit in edits))
+
+    def test_rename_rejects_invalid_new_identifier(self):
+        server, _ = self.make_server()
+        uri = "file:///demo.ashz"
+        result = server._rename(uri, "let total = 4;", {"line": 0, "character": 5}, "not valid")
+        self.assertIsNone(result)
+
 
 if __name__ == "__main__":
     unittest.main()
