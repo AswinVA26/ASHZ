@@ -374,7 +374,7 @@ show number("42");
             output = io.StringIO()
             with redirect_stdout(output):
                 BytecodeVM().run(BytecodeCompiler().compile(program, module_dir=root))
-            self.assertEqual(output.getvalue(), "nested\\n")
+            self.assertEqual(output.getvalue(), "nested\n")
 
     def test_bytecode_vm_rejects_missing_module(self):
         with tempfile.TemporaryDirectory() as directory:
