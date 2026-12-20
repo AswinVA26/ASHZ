@@ -643,6 +643,21 @@ class ASHZLanguageServer:
                 item["uri"] = uri
             word = self._word_at(source, position)
             if word:
+                # An imported symbol has no local lexical declaration. In that
+                # case the resolver returns no local binding, but the import
+                # call sites in this document are still valid references.
+                if not result:
+                    try:
+                        local_tokens = Lexer(source).scan_tokens()
+                    except ASHZError:
+                        local_tokens = []
+                    for token in local_tokens:
+                        if token.type == TokenType.IDENTIFIER and token.lexeme == word:
+                            line, character = token.line - 1, token.column - 1
+                            result.append({"uri": uri, "range": {
+                                "start": {"line": line, "character": character},
+                                "end": {"line": line, "character": character + len(word)},
+                            }})
                 for imported_uri, imported_source in self._imported_documents(uri, source):
                     # Imported files are searched by exact identifier tokens.
                     try:
