@@ -7,3 +7,7 @@ dist/
 build/
 *.egg-info/
 .DS_Store
+# VS Code extension generated files
+vscode-extension/node_modules/
+vscode-extension/out/
+vscode-extension/*.vsix
