@@ -2,7 +2,7 @@
 
 **ASHZ** is an experimental general-purpose programming language with its own syntax, lexer, recursive-descent parser, AST and interpreter. Python bootstraps the current implementation; Python is not the language users write.
 
-> Current milestone: v0.10.0 typed bytecode VM and disassembler (experimental). The runtime is a Python tree-walking interpreter, not yet a native compiler or production-ready language.
+> Current milestone: v0.11.0 bytecode VM module loading (experimental). The runtime is a Python tree-walking interpreter, not yet a native compiler or production-ready language.
 
 ## Requirements
 - Python 3.10+
@@ -55,7 +55,7 @@ python -m unittest discover -s tests -v
 ```
 
 ## Execution engines
-The default `interpreter` engine executes the full currently implemented language using the Python tree-walking runtime. An experimental stack-based bytecode compiler and VM can be selected with `python ashz.py run examples/basics.ashz --engine vm`. The VM supports declarations and assignments with runtime type annotations, typed function parameters and return values, lexical block scopes, control flow, collections, named functions, recursion, closures, short-circuit logical operators and standard built-ins except HTTP `serve`. Module imports remain interpreter-only. Inspect compiled instructions with `python ashz.py disassemble examples/basics.ashz`. Run the local benchmark with `python benchmarks/benchmark_vm.py`; results depend on your machine and are not a performance claim.
+The default `interpreter` engine executes the full currently implemented language using the Python tree-walking runtime. An experimental stack-based bytecode compiler and VM can be selected with `python ashz.py run examples/basics.ashz --engine vm`. The VM supports declarations and assignments with runtime type annotations, typed function parameters and return values, lexical block scopes, control flow, collections, named functions, recursion, closures, short-circuit logical operators, standard built-ins, and relative module imports. VM module loading uses one-time import caching, nested relative paths, cycle detection, `.ashz` extension checks, and project-root path protections. HTTP `serve` remains interpreter-only. Inspect compiled instructions with `python ashz.py disassemble examples/basics.ashz`. Run the local benchmark with `python benchmarks/benchmark_vm.py`; results depend on your machine and are not a performance claim.
 
 ## Architecture
 Source → Lexer → Tokens → Parser → AST → (Tree-walking Interpreter or Bytecode Compiler → Stack VM).
