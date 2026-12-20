@@ -180,4 +180,4 @@ class Parser:
     def _consume(self,t,msg):
         if self._check(t): return self._advance()
         raise self._error(self._peek(),msg)
-    def _error(self,token,msg): return ParseError(f"{msg} Found {token.lexeme!r} at line {token.line}.")
+    def _error(self,token,msg): return ParseError(f"{msg} Found {token.lexeme!r} at line {token.line}, column {token.column}.", token.line, token.column)
