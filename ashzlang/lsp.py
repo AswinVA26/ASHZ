@@ -201,38 +201,54 @@ class ASHZLanguageServer:
         return Path(url2pathname(unquote(parsed.path)))
 
     def _imported_documents(self, uri, source):
-        """Load direct relative imports, constrained to the opened workspace."""
+        """Load the transitive relative-import graph inside the workspace.
+
+        Documents are returned once in breadth-first import order. Open editor
+        buffers take precedence over disk contents, and cycles are bounded by
+        the visited URI set.
+        """
         if self.root_path is None:
             return []
-        try:
-            tokens = Lexer(source).scan_tokens()
-        except ASHZError:
-            return []
-        current_path = self._uri_to_path(uri)
-        if current_path is None:
+        root_path = self.root_path.resolve()
+        start_path = self._uri_to_path(uri)
+        if start_path is None:
             return []
         results = []
-        for index, token in enumerate(tokens[:-1]):
-            if token.type != TokenType.IMPORT or tokens[index + 1].type != TokenType.STRING:
-                continue
-            relative = tokens[index + 1].literal
-            if not isinstance(relative, str):
-                continue
-            candidate = (current_path.parent / relative).resolve()
-            if candidate.suffix != ".ashz":
-                candidate = candidate.with_suffix(".ashz")
+        visited = {start_path.resolve().as_uri()}
+        pending = [(start_path.resolve(), source)]
+        while pending:
+            current_path, current_source = pending.pop(0)
             try:
-                candidate.relative_to(self.root_path)
-            except ValueError:
+                tokens = Lexer(current_source).scan_tokens()
+            except ASHZError:
                 continue
-            imported_uri = candidate.as_uri()
-            imported_source = self.documents.get(imported_uri)
-            if imported_source is None:
-                try:
-                    imported_source = candidate.read_text(encoding="utf-8")
-                except (OSError, UnicodeError):
+            for index, token in enumerate(tokens[:-1]):
+                if token.type != TokenType.IMPORT or tokens[index + 1].type != TokenType.STRING:
                     continue
-            results.append((imported_uri, imported_source))
+                relative = tokens[index + 1].literal
+                if not isinstance(relative, str):
+                    continue
+                candidate = (current_path.parent / relative).resolve()
+                if candidate.suffix != ".ashz":
+                    candidate = candidate.with_suffix(".ashz")
+                try:
+                    candidate.relative_to(root_path)
+                except ValueError:
+                    continue
+                imported_uri = candidate.as_uri()
+                if imported_uri in visited:
+                    continue
+                visited.add(imported_uri)
+                imported_source = self.documents.get(imported_uri)
+                if imported_source is None:
+                    try:
+                        if not candidate.is_file():
+                            continue
+                        imported_source = candidate.read_text(encoding="utf-8")
+                    except (OSError, UnicodeError):
+                        continue
+                results.append((imported_uri, imported_source))
+                pending.append((candidate, imported_source))
         return results
 
     def _definition(self, uri, source, position):
