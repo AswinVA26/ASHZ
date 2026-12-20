@@ -1,0 +1,208 @@
+"""Lightweight static type checker for ASHZ source ASTs.
+
+The checker validates declared types and catches straightforward type errors
+before execution. Dynamic values and unresolved imported symbols remain 'any'.
+"""
+from .ast_nodes import *
+from .errors import ASHZError
+
+
+class TypeCheckError(ASHZError):
+    def __init__(self, message, line=None, column=None):
+        super().__init__(message)
+        self.line = line
+        self.column = column
+
+
+ANY = "any"
+BUILTINS = {
+    "len", "type", "str", "number", "clock", "serve", "json_parse",
+    "json_stringify", "keys", "values", "has", "push", "pop", "contains",
+    "upper", "lower", "trim", "split", "join", "replace", "starts_with",
+    "ends_with", "abs", "round", "min", "max", "sqrt",
+}
+
+
+def _token_location(token):
+    return (getattr(token, "line", None), getattr(token, "column", None))
+
+
+class TypeChecker:
+    def __init__(self):
+        self.scopes = [{}]
+        self.functions = {}
+        self.return_types = []
+
+    def check(self, statements):
+        # Register top-level function signatures first, enabling forward calls.
+        for statement in statements:
+            if isinstance(statement, Function):
+                self.functions[statement.name.lexeme] = (
+                    [t.lexeme if t else ANY for t in (statement.param_types or [None] * len(statement.params))],
+                    statement.return_type.lexeme if statement.return_type else ANY,
+                )
+        self._statements(statements)
+        return True
+
+    def _error(self, message, token=None):
+        line, column = _token_location(token) if token is not None else (None, None)
+        raise TypeCheckError(message, line, column)
+
+    def _define(self, name, type_name):
+        self.scopes[-1][name] = type_name
+
+    def _lookup(self, token):
+        for scope in reversed(self.scopes):
+            if token.lexeme in scope:
+                return scope[token.lexeme]
+        if token.lexeme in BUILTINS or token.lexeme in self.functions:
+            return "function"
+        self._error(f"Undefined variable '{token.lexeme}' during static type checking.", token)
+        return ANY
+
+    def _statements(self, statements):
+        for statement in statements:
+            self._statement(statement)
+
+    def _statement(self, node):
+        if isinstance(node, Import):
+            return
+        if isinstance(node, Let):
+            actual = self._expr(node.initializer)
+            expected = node.type_name.lexeme if node.type_name else actual
+            if node.type_name and not self._compatible(actual, expected):
+                self._error(f"Variable '{node.name.lexeme}' is declared {expected} but initialized with {actual}.", node.type_name)
+            self._define(node.name.lexeme, expected)
+            return
+        if isinstance(node, Function):
+            signature = self.functions.get(node.name.lexeme, ([], ANY))
+            self._define(node.name.lexeme, "function")
+            self.scopes.append({})
+            for index, param in enumerate(node.params):
+                self._define(param.lexeme, signature[0][index])
+            self.return_types.append(signature[1])
+            self._statements(node.body)
+            self.return_types.pop()
+            self.scopes.pop()
+            return
+        if isinstance(node, Show):
+            self._expr(node.expression)
+            return
+        if isinstance(node, ExpressionStatement):
+            self._expr(node.expression)
+            return
+        if isinstance(node, Return):
+            actual = "nil" if node.value is None else self._expr(node.value)
+            if not self.return_types:
+                self._error("Return statement is only valid inside a function.", node.keyword)
+            expected = self.return_types[-1]
+            if expected != ANY and not self._compatible(actual, expected):
+                self._error(f"Function return type is {expected}, but returned value is {actual}.", node.keyword)
+            return
+        if isinstance(node, Block):
+            self.scopes.append({})
+            self._statements(node.statements)
+            self.scopes.pop()
+            return
+        if isinstance(node, If):
+            self._expr(node.condition)
+            self._statement(node.then_branch)
+            if node.else_branch is not None:
+                self._statement(node.else_branch)
+            return
+        if isinstance(node, While):
+            self._expr(node.condition)
+            self._statement(node.body)
+            return
+        if isinstance(node, For):
+            iterable_type = self._expr(node.iterable)
+            element_type = {"array": ANY, "string": "string", "map": "string"}.get(iterable_type)
+            if element_type is None and iterable_type != ANY:
+                self._error(f"Cannot iterate over a value of type {iterable_type}.", node.name)
+            self.scopes.append({})
+            self._define(node.name.lexeme, element_type or ANY)
+            self._statement(node.body)
+            self.scopes.pop()
+            return
+
+    @staticmethod
+    def _compatible(actual, expected):
+        return actual == expected or actual == ANY or expected == ANY
+
+    def _expr(self, node):
+        if isinstance(node, Literal):
+            if node.value is None: return "nil"
+            if isinstance(node.value, bool): return "boolean"
+            if isinstance(node.value, (int, float)): return "number"
+            if isinstance(node.value, str): return "string"
+            return ANY
+        if isinstance(node, Variable):
+            return self._lookup(node.name)
+        if isinstance(node, Assign):
+            actual = self._expr(node.value)
+            expected = self._lookup(node.name)
+            if not self._compatible(actual, expected):
+                self._error(f"Cannot assign {actual} to variable '{node.name.lexeme}' of type {expected}.", node.name)
+            return expected
+        if isinstance(node, Unary):
+            operand = self._expr(node.right)
+            if node.operator.lexeme == "-" and operand not in ("number", ANY):
+                self._error(f"Unary '-' requires number, got {operand}.", node.operator)
+            if node.operator.lexeme == "!" and operand not in ("boolean", ANY):
+                self._error(f"Unary '!' requires boolean, got {operand}.", node.operator)
+            return "number" if node.operator.lexeme == "-" else "boolean"
+        if isinstance(node, (Binary, Logical)):
+            left = self._expr(node.left)
+            right = self._expr(node.right)
+            op = node.operator.lexeme
+            if isinstance(node, Logical):
+                for value in (left, right):
+                    if value not in ("boolean", ANY):
+                        self._error(f"Logical operator '{op}' requires boolean operands, got {value}.", node.operator)
+                return "boolean"
+            if op in ("+", "-", "*", "/", "%"):
+                if op == "+" and left == right == "string":
+                    return "string"
+                for value in (left, right):
+                    if value not in ("number", ANY):
+                        self._error(f"Operator '{op}' requires number operands, got {value}.", node.operator)
+                return "number"
+            if op in ("<", "<=", ">", ">="):
+                if left != right and ANY not in (left, right):
+                    self._error(f"Cannot compare {left} with {right} using '{op}'.", node.operator)
+                if left not in ("number", "string", ANY):
+                    self._error(f"Operator '{op}' does not support {left}.", node.operator)
+                return "boolean"
+            if op in ("==", "!="):
+                return "boolean"
+        if isinstance(node, Call):
+            callee_name = node.callee.name.lexeme if isinstance(node.callee, Variable) else None
+            if callee_name in self.functions:
+                params, result = self.functions[callee_name]
+                if len(node.arguments) != len(params):
+                    self._error(f"Function '{callee_name}' expects {len(params)} arguments, got {len(node.arguments)}.", node.paren)
+                for index, argument in enumerate(node.arguments):
+                    actual = self._expr(argument)
+                    expected = params[index]
+                    if not self._compatible(actual, expected):
+                        self._error(f"Argument {index + 1} to '{callee_name}' expects {expected}, got {actual}.", node.paren)
+                return result
+            self._expr(node.callee)
+            for argument in node.arguments:
+                self._expr(argument)
+            return ANY
+        if isinstance(node, ListLiteral):
+            for value in node.elements: self._expr(value)
+            return "array"
+        if isinstance(node, MapLiteral):
+            for key, value in node.entries:
+                self._expr(key); self._expr(value)
+            return "map"
+        if isinstance(node, (Index, IndexAssign)):
+            collection = self._expr(node.collection)
+            self._expr(node.index)
+            if isinstance(node, IndexAssign): self._expr(node.value)
+            if collection not in ("array", "map", "string", ANY):
+                self._error(f"Indexing is not supported for {collection}.", node.bracket)
+            return "string" if collection == "string" and isinstance(node, Index) else ANY
+        return ANY
