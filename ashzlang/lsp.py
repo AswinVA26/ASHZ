@@ -2,6 +2,8 @@
 import json
 import sys
 
+from .tokens import TokenType
+
 from .errors import ASHZError
 from .lexer import Lexer
 from .parser import Parser
@@ -118,6 +120,105 @@ class ASHZLanguageServer:
             return {"contents": {"kind": "markdown", "value": f"**{word}** — {types[word]}"}}
         return None
 
+    @staticmethod
+    def _declarations(source):
+        """Return simple top-level and local declaration locations from source tokens."""
+        try:
+            tokens = Lexer(source).scan_tokens()
+        except ASHZError:
+            return []
+        declarations = []
+        i = 0
+        while i < len(tokens):
+            token = tokens[i]
+            kind = None
+            name = None
+            if token.type == TokenType.FUN and i + 1 < len(tokens):
+                name, kind = tokens[i + 1], 12
+            elif token.type == TokenType.LET and i + 1 < len(tokens):
+                name, kind = tokens[i + 1], 13
+            elif token.type == TokenType.FOR:
+                j = i + 1
+                if j < len(tokens) and tokens[j].type == TokenType.LEFT_PAREN:
+                    j += 1
+                if j < len(tokens) and tokens[j].type == TokenType.LET:
+                    j += 1
+                if j < len(tokens) and tokens[j].type == TokenType.IDENTIFIER:
+                    name, kind = tokens[j], 13
+            if name is not None and name.type == TokenType.IDENTIFIER:
+                declarations.append({
+                    "name": name.lexeme, "kind": kind, "line": name.line - 1,
+                    "character": name.column - 1, "token": name,
+                })
+            if token.type == TokenType.FUN and i + 2 < len(tokens) and tokens[i + 2].type == TokenType.LEFT_PAREN:
+                j = i + 3
+                depth = 1
+                expect_name = True
+                while j < len(tokens) and depth:
+                    current = tokens[j]
+                    if current.type == TokenType.LEFT_PAREN:
+                        depth += 1
+                    elif current.type == TokenType.RIGHT_PAREN:
+                        depth -= 1
+                    elif depth == 1 and expect_name and current.type == TokenType.IDENTIFIER:
+                        declarations.append({
+                            "name": current.lexeme, "kind": 13, "line": current.line - 1,
+                            "character": current.column - 1, "token": current,
+                        })
+                        expect_name = False
+                    elif depth == 1 and current.type == TokenType.COMMA:
+                        expect_name = True
+                    j += 1
+            i += 1
+        return declarations
+
+    @staticmethod
+    def _word_at(source, position):
+        lines = source.splitlines()
+        line = position.get("line", -1)
+        character = position.get("character", -1)
+        if line < 0 or line >= len(lines) or character < 0 or character > len(lines[line]):
+            return None
+        text = lines[line]
+        start = character
+        end = character
+        while start > 0 and (text[start - 1].isalnum() or text[start - 1] == "_"):
+            start -= 1
+        while end < len(text) and (text[end].isalnum() or text[end] == "_"):
+            end += 1
+        return text[start:end] if start != end else None
+
+    def _definition(self, uri, source, position):
+        word = self._word_at(source, position)
+        if not word:
+            return None
+        declarations = [item for item in self._declarations(source) if item["name"] == word]
+        if not declarations:
+            return None
+        line = position.get("line", 0)
+        character = position.get("character", 0)
+        before = [item for item in declarations
+                  if (item["line"], item["character"]) <= (line, character)]
+        target = before[-1] if before else declarations[0]
+        return {"uri": uri, "range": {
+            "start": {"line": target["line"], "character": target["character"]},
+            "end": {"line": target["line"], "character": target["character"] + len(word)},
+        }}
+
+    def _document_symbols(self, source):
+        symbols = []
+        for item in self._declarations(source):
+            line = item["line"]
+            character = item["character"]
+            symbols.append({
+                "name": item["name"], "kind": item["kind"],
+                "range": {"start": {"line": line, "character": character},
+                          "end": {"line": line, "character": character + len(item["name"])}},
+                "selectionRange": {"start": {"line": line, "character": character},
+                                   "end": {"line": line, "character": character + len(item["name"])}},
+            })
+        return symbols
+
     def _handle(self, message):
         method = message.get("method")
         params = message.get("params") or {}
@@ -128,6 +229,8 @@ class ASHZLanguageServer:
                     "textDocumentSync": 1,
                     "completionProvider": {"resolveProvider": False, "triggerCharacters": ["."]},
                     "hoverProvider": True,
+                    "definitionProvider": True,
+                    "documentSymbolProvider": True,
                 },
                 "serverInfo": {"name": "ASHZ Language Server", "version": "0.16.0"},
             }
@@ -172,6 +275,16 @@ class ASHZLanguageServer:
                 while end < len(text) and (text[end].isalnum() or text[end] == "_"):
                     end += 1
                 result = self._hover(text[start:end]) if start != end else None
+            self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
+        elif method == "textDocument/definition":
+            doc = params.get("textDocument", {})
+            uri = doc.get("uri")
+            result = self._definition(uri, self.documents.get(uri, ""),
+                                      params.get("position", {}))
+            self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
+        elif method == "textDocument/documentSymbol":
+            uri = params.get("textDocument", {}).get("uri")
+            result = self._document_symbols(self.documents.get(uri, ""))
             self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
         elif method == "shutdown":
             self._send({"jsonrpc": "2.0", "id": request_id, "result": None})
