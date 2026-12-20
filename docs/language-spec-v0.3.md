@@ -196,7 +196,7 @@ The VM is experimental and is not claimed to be faster than the interpreter. HTT
 
 The CLI currently provides `run`, `check`, `format`, `disassemble`, `lsp`, `init` and `pkg`. The stdio LSP provides diagnostics, completion, hover, local go-to-definition, document symbols, formatting, signature help, rename and Find All References. Cross-file symbol resolution and workspace-wide reverse-reference discovery are incomplete. The VS Code extension is an initial scaffold and remains under validation.
 
-The package manager supports project initialization and local vendored package add/list/remove operations. Manifest dependency entries are validated as named local path packages whose paths match `packages/<name>`; malformed names, unsupported dependency types and paths outside that layout are rejected. Package removal validates names and confines resolved deletion paths to the project's `packages/` directory. There is no remote package registry.
+The package manager supports project initialization and local vendored package add/list/remove operations. Manifest dependency entries are validated as named local path packages whose paths match `packages/<name>`; malformed names, unsupported dependency types and paths outside that layout are rejected. Existing lockfiles must use lockfile version 1 and exactly match the manifest dependencies before package-management operations proceed; a missing lockfile is accepted for legacy projects. JSON manifest and lockfile writes use same-directory temporary files and atomic replacement. Package removal validates names and confines resolved deletion paths to the project's `packages/` directory. There is no remote package registry.
 
 ## 11. Known limitations
 
