@@ -43,4 +43,4 @@ Build a clear use case, reliable documentation, stable tooling, useful libraries
 
 - [x] v0.32: Validate package manifest dependency names, local package types and canonical `packages/<name>` paths; add malformed-manifest regression coverage.
 
-- [x] v0.33: Validate existing package lockfile version and manifest consistency, preserve compatibility with projects missing a legacy lockfile, and atomically replace JSON metadata files; add regression tests.
+- [x] v0.33: Validate existing package lockfile version and manifest consistency, preserve compatibility with projects missing a legacy lockfile, and atomically replace JSON metadata files; add regression tests.\n- [x] v0.34: Extend LSP go-to-definition and imported-name references through transitive relative imports, prefer unsaved editor buffers, and prevent repeated traversal in cyclic import graphs; keep workspace-root path confinement.
