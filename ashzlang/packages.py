@@ -4,8 +4,10 @@ ASHZ currently supports vendored local packages only. Remote registries are
 intentionally not implied or contacted by these commands.
 """
 import json
+import os
 import re
 import shutil
+import tempfile
 from pathlib import Path
 
 MANIFEST = "ashz.json"
@@ -44,7 +46,51 @@ def _read_manifest(root):
 
 
 def _write_json(path, data):
-    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    """Atomically replace a JSON file so interrupted writes do not truncate it."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps(data, indent=2, sort_keys=True) + "\n"
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent,
+            prefix=f".{path.name}.", suffix=".tmp", delete=False,
+        ) as temporary:
+            temporary_path = Path(temporary.name)
+            temporary.write(payload)
+            temporary.flush()
+            os.fsync(temporary.fileno())
+        os.replace(temporary_path, path)
+    except OSError as exc:
+        if temporary_path is not None:
+            try:
+                temporary_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        raise PackageError(f"Cannot write {path.name}: {exc}") from exc
+
+
+def _validate_lockfile(root, dependencies):
+    """Validate an existing lockfile; missing files are accepted for legacy projects."""
+    path = root / LOCKFILE
+    if not path.exists():
+        return
+    try:
+        lock = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise PackageError(f"Cannot read {LOCKFILE}: {exc}") from exc
+    if (
+        not isinstance(lock, dict)
+        or lock.get("lockfile_version") != 1
+        or not isinstance(lock.get("dependencies"), dict)
+    ):
+        raise PackageError(
+            f"{LOCKFILE} must contain lockfile_version 1 and an object-valued dependencies field."
+        )
+    if lock["dependencies"] != dependencies:
+        raise PackageError(
+            f"{LOCKFILE} is out of sync with {MANIFEST}. Recreate it from the manifest before managing packages."
+        )
 
 
 def init_project(root):
@@ -68,6 +114,7 @@ def add_local_package(root, name, source):
         raise PackageError("Invalid package name. Use 1-64 letters, digits, '_' or '-' and start with a letter.")
     root = Path(root).resolve()
     data = _read_manifest(root)
+    _validate_lockfile(root, data["dependencies"])
     source = Path(source).resolve()
     if not source.is_dir():
         raise PackageError(f"Local package directory not found: {source}")
@@ -91,7 +138,10 @@ def add_local_package(root, name, source):
 
 
 def list_packages(root):
-    return _read_manifest(Path(root).resolve())["dependencies"]
+    root = Path(root).resolve()
+    data = _read_manifest(root)
+    _validate_lockfile(root, data["dependencies"])
+    return data["dependencies"]
 
 
 def remove_package(root, name):
@@ -99,6 +149,7 @@ def remove_package(root, name):
         raise PackageError("Invalid package name. Use 1-64 letters, digits, '_' or '-' and start with a letter.")
     root = Path(root).resolve()
     data = _read_manifest(root)
+    _validate_lockfile(root, data["dependencies"])
     if name not in data["dependencies"]:
         raise PackageError(f"Package '{name}' is not listed in {MANIFEST}.")
     packages_root = (root / "packages").resolve()
