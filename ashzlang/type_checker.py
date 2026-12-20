@@ -43,6 +43,22 @@ class TypeChecker:
                     statement.return_type.lexeme if statement.return_type else ANY,
                 )
         self._statements(statements)
+
+        # Resolve forward function dependencies to a fixed point. The first
+        # pass preserves the existing source-order checks; later passes update
+        # only function signatures, then top-level expressions are rechecked.
+        functions = [item for item in statements if isinstance(item, Function)]
+        for _ in range(len(functions) + 1):
+            before = dict(self.functions)
+            for function in functions:
+                self._statement(function)
+            if self.functions == before:
+                break
+
+        # Recheck non-function statements so calls appearing before a function
+        # declaration benefit from the now-resolved signature as well.
+        self.scopes = [{}]
+        self._statements([item for item in statements if not isinstance(item, Function)])
         return True
 
     def _error(self, message, token=None):
