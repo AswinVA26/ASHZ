@@ -231,7 +231,7 @@ class LanguageServerTests(unittest.TestCase):
     def test_rename_respects_function_parameter_shadowing(self):
         server, _ = self.make_server()
         uri = "file:///demo.ashz"
-        source = "let score = 1;\\nfun play(score) {\\n  show score;\\n  let extra = score;\\n}\\nshow score;"
+        source = "let score = 1;\nfun play(score) {\n  show score;\n  let extra = score;\n}\nshow score;"
         result = server._rename(uri, source, {"line": 1, "character": 10}, "points")
         edits = result["changes"][uri]
         self.assertEqual(len(edits), 3)
@@ -240,7 +240,7 @@ class LanguageServerTests(unittest.TestCase):
 
     def test_references_respect_nested_block_shadowing(self):
         server, _ = self.make_server()
-        source = "let item = 1;\\n{ let item = 2; show item; }\\nshow item;"
+        source = "let item = 1;\n{ let item = 2; show item; }\nshow item;"
         result = server._references(source, {"line": 1, "character": 8})
         self.assertEqual(len(result), 2)
         self.assertEqual([item["range"]["start"]["line"] for item in result], [1, 1])
