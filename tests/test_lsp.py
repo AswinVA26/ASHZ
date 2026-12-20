@@ -107,6 +107,23 @@ class LanguageServerTests(unittest.TestCase):
         response = json.loads(output.getvalue().split(b"\r\n\r\n", 1)[1])
         self.assertTrue(response["result"]["capabilities"]["renameProvider"]["prepareProvider"])
 
+    def test_initialize_advertises_signature_help(self):
+        server, output = self.make_server()
+        server._handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+        response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+        self.assertEqual(response["result"]["capabilities"]["signatureHelpProvider"]["triggerCharacters"], ["(", ","])
+
+    def test_signature_help_for_builtin_tracks_active_parameter(self):
+        result = ASHZLanguageServer._signature_help("show push(items, 42);", {"line": 0, "character": 15})
+        self.assertEqual(result["signatures"][0]["label"], "push(array, value)")
+        self.assertEqual(result["activeParameter"], 1)
+
+    def test_signature_help_for_user_function(self):
+        source = "fun greet(name: string, age: number) { show name; }\\ngreet(\"Ash\", "
+        result = ASHZLanguageServer._signature_help(source, {"line": 1, "character": 13})
+        self.assertEqual(result["signatures"][0]["label"], "greet(name, age)")
+        self.assertEqual(result["activeParameter"], 1)
+
     def test_prepare_rename_returns_identifier_range(self):
         source = "let total = 4; show total;"
         result = ASHZLanguageServer._prepare_rename(source, {"line": 0, "character": 21})
