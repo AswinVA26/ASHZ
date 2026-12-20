@@ -228,6 +228,22 @@ class LanguageServerTests(unittest.TestCase):
         self.assertEqual(len(edits), 2)
         self.assertTrue(all(edit["newText"] == "sum" for edit in edits))
 
+    def test_rename_respects_function_parameter_shadowing(self):
+        server, _ = self.make_server()
+        uri = "file:///demo.ashz"
+        source = "let score = 1;\\nfun play(score) {\\n  show score;\\n  let extra = score;\\n}\\nshow score;"
+        result = server._rename(uri, source, {"line": 1, "character": 10}, "points")
+        edits = result["changes"][uri]
+        self.assertEqual(len(edits), 3)
+        edited_lines = [item["range"]["start"]["line"] for item in edits]
+        self.assertEqual(edited_lines, [1, 2, 3])
+
+    def test_references_respect_nested_block_shadowing(self):
+        server, _ = self.make_server()
+        source = "let item = 1;\\n{ let item = 2; show item; }\\nshow item;"
+        result = server._references(source, {"line": 1, "character": 8})
+        self.assertEqual(len(result), 2)
+        self.assertEqual([item["range"]["start"]["line"] for item in result], [1, 1])
     def test_rename_rejects_invalid_new_identifier(self):
         server, _ = self.make_server()
         uri = "file:///demo.ashz"
