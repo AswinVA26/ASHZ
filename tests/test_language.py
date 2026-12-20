@@ -19,6 +19,7 @@ from ashzlang.errors import RuntimeAshError
 from ashzlang.cli import main as cli_main
 from ashzlang.formatter import Formatter, FormatError
 from ashzlang.type_checker import TypeChecker, TypeCheckError
+from ashzlang.packages import PackageError, init_project, add_local_package, list_packages, remove_package
 
 
 def execute(source):
@@ -167,6 +168,49 @@ show result;
                     self.assertEqual(cli_main(), 1)
             self.assertIn("declared number but initialized with string", errors.getvalue())
             self.assertIn(f"{source}:1:", errors.getvalue())
+
+    def test_project_init_creates_manifest_entry_and_lockfile(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "sample-app"
+            manifest = init_project(root)
+            self.assertTrue(manifest.is_file())
+            self.assertTrue((root / "main.ashz").is_file())
+            self.assertTrue((root / "ashz.lock").is_file())
+            self.assertEqual(list_packages(root), {})
+
+    def test_local_package_add_list_and_remove(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "app"
+            source = Path(directory) / "math-kit"
+            init_project(root)
+            source.mkdir()
+            (source / "main.ashz").write_text('fun double(value) { return value * 2; }\\n', encoding="utf-8")
+            installed = add_local_package(root, "math-kit", source)
+            self.assertTrue((installed / "main.ashz").is_file())
+            self.assertEqual(list_packages(root)["math-kit"]["path"], "packages/math-kit")
+            lock = __import__("json").loads((root / "ashz.lock").read_text(encoding="utf-8"))
+            self.assertIn("math-kit", lock["dependencies"])
+            remove_package(root, "math-kit")
+            self.assertEqual(list_packages(root), {})
+            self.assertFalse(installed.exists())
+
+    def test_local_package_rejects_invalid_or_incomplete_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "app"
+            source = Path(directory) / "empty-package"
+            init_project(root)
+            source.mkdir()
+            with self.assertRaises(PackageError):
+                add_local_package(root, "../escape", source)
+            with self.assertRaises(PackageError):
+                add_local_package(root, "empty", source)
+
+    def test_cli_init_creates_project(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "new-app"
+            with patch.object(sys, "argv", ["ashz", "init", str(target)]):
+                self.assertEqual(cli_main(), 0)
+            self.assertTrue((target / "ashz.json").is_file())
 
     def test_keyword_lexemes_keep_first_character(self):
         tokens = Lexer("return true false type").scan_tokens()
