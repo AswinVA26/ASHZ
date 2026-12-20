@@ -1,6 +1,6 @@
 # ASHZ — Programming Language
 
-**ASHZ** is an experimental general-purpose programming language with its own syntax, lexer, recursive-descent parser, AST, interpreter and experimental bytecode VM. Python bootstraps the current implementation; Python is not the language users write.
+**ASHZ** is an experimental general-purpose programming language with its own syntax, lexer, recursive-descent parser, AST, interpreter, experimental bytecode VM and initial Language Server Protocol (LSP) support. Python bootstraps the current implementation; Python is not the language users write.
 
 > Current milestone: v0.13 developer tooling (in progress); v0.12 HTTP server hardening is complete. The runtime is a Python tree-walking interpreter, not yet a native compiler or production-ready language.
 
@@ -56,8 +56,7 @@ show profile["language"] + " total: " + total(scores);
 - Single-line `//` comments
 - Experimental localhost HTTP server with request maps, response maps, JSON responses, a 1 MiB request-body limit, malformed-length rejection and 10-second socket timeouts (`serve`)
 
-## CLI commands
-
+## Editor integration (initial LSP)\n\nASHZ includes a dependency-free stdio Language Server Protocol server with document diagnostics, keyword and built-in completion, and hover documentation. Start it with:\n\n```powershell\npython ashz.py lsp\n```\n\nConfigure your editor's language-client extension to launch this command in the repository environment. A ready-to-install VS Code extension, go-to-definition, rename and formatting over LSP are not included yet.\n\n## CLI commands\n
 Check a source file for lexical, syntax and supported static type errors without executing it:
 
 ```powershell
