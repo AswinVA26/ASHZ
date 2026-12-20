@@ -209,6 +209,11 @@ class TypeChecker:
             if op in ("+", "-", "*", "/", "%"):
                 if op == "+" and left == right == "string":
                     return "string"
+                if op == "+" and left.startswith("array<") and right.startswith("array<"):
+                    left_element = self._array_element_type(left)
+                    right_element = self._array_element_type(right)
+                    merged = left_element if self._compatible(right_element, left_element) else ANY
+                    return f"array<{merged}>"
                 for value in (left, right):
                     if value not in ("number", ANY):
                         self._error(f"Operator '{op}' requires number operands, got {value}.", node.operator)
