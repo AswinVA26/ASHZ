@@ -239,6 +239,112 @@ class ASHZLanguageServer:
         return {"changes": {uri: edits}}
 
     @staticmethod
+    def _signature_help(source, position):
+        """Return signature help for a built-in or user-defined function call."""
+        try:
+            tokens = Lexer(source).scan_tokens()
+        except ASHZError:
+            return None
+
+        line = position.get("line", -1)
+        character = position.get("character", -1)
+        if line < 0 or character < 0:
+            return None
+        lines = source.splitlines()
+        if line >= len(lines) or character > len(lines[line]):
+            return None
+        cursor_offset = sum(len(item) + 1 for item in lines[:line]) + character
+
+        stack = []
+        for index, token in enumerate(tokens):
+            if token.type == TokenType.EOF:
+                break
+            token_offset = sum(len(item) + 1 for item in lines[:token.line - 1]) + token.column - 1
+            if token_offset >= cursor_offset:
+                break
+            if token.type == TokenType.LEFT_PAREN:
+                stack.append((index, token_offset))
+            elif token.type == TokenType.RIGHT_PAREN and stack:
+                stack.pop()
+        if not stack:
+            return None
+
+        open_index, _ = stack[-1]
+        if open_index == 0:
+            return None
+        callee = tokens[open_index - 1]
+        if callee.type != TokenType.IDENTIFIER:
+            return None
+
+        active_parameter = 0
+        nested_depth = 0
+        for token in tokens[open_index + 1:]:
+            if token.type == TokenType.EOF:
+                break
+            token_offset = sum(len(item) + 1 for item in lines[:token.line - 1]) + token.column - 1
+            if token_offset >= cursor_offset:
+                break
+            if token.type in (TokenType.LEFT_PAREN, TokenType.LEFT_BRACKET, TokenType.LEFT_BRACE):
+                nested_depth += 1
+            elif token.type in (TokenType.RIGHT_PAREN, TokenType.RIGHT_BRACKET, TokenType.RIGHT_BRACE):
+                if nested_depth:
+                    nested_depth -= 1
+            elif token.type == TokenType.COMMA and nested_depth == 0:
+                active_parameter += 1
+
+        signatures = {
+            "len": ["value"], "type": ["value"], "str": ["value"],
+            "number": ["value"], "clock": [], "keys": ["map"],
+            "values": ["map"], "has": ["map", "key"],
+            "push": ["array", "value"], "pop": ["array"],
+            "contains": ["collection", "value"], "upper": ["text"],
+            "lower": ["text"], "trim": ["text"], "split": ["text", "separator"],
+            "join": ["array", "separator"], "replace": ["text", "old", "new"],
+            "starts_with": ["text", "prefix"], "ends_with": ["text", "suffix"],
+            "abs": ["number"], "round": ["number"], "min": ["a", "b"],
+            "max": ["a", "b"], "sqrt": ["number"], "json_parse": ["text"],
+            "json_stringify": ["value"],
+        }
+        parameters = signatures.get(callee.lexeme)
+        if parameters is None:
+            for index, token in enumerate(tokens[:-1]):
+                if token.type == TokenType.FUN and index + 2 < len(tokens):
+                    name = tokens[index + 1]
+                    if name.type != TokenType.IDENTIFIER or name.lexeme != callee.lexeme:
+                        continue
+                    if tokens[index + 2].type != TokenType.LEFT_PAREN:
+                        continue
+                    parameters = []
+                    depth = 0
+                    expect_parameter = True
+                    for param in tokens[index + 3:]:
+                        if param.type == TokenType.RIGHT_PAREN and depth == 0:
+                            break
+                        if param.type == TokenType.LEFT_PAREN:
+                            depth += 1
+                        elif param.type == TokenType.RIGHT_PAREN:
+                            depth -= 1
+                        elif depth == 0 and expect_parameter and param.type == TokenType.IDENTIFIER:
+                            parameters.append(param.lexeme)
+                            expect_parameter = False
+                        elif depth == 0 and param.type == TokenType.COMMA:
+                            expect_parameter = True
+                    break
+        if parameters is None:
+            return None
+        label = callee.lexeme + "(" + ", ".join(parameters) + ")"
+        parameter_labels = [{"label": item} for item in parameters]
+        return {
+            "signatures": [{
+                "label": label,
+                "parameters": parameter_labels,
+                "activeParameter": min(active_parameter, max(0, len(parameters) - 1)),
+            }],
+            "activeSignature": 0,
+            "activeParameter": min(active_parameter, max(0, len(parameters) - 1)),
+        }
+
+    @staticmethod
     def _prepare_rename(source, position):
         word = ASHZLanguageServer._word_at(source, position)
         if not word:
@@ -286,6 +392,7 @@ class ASHZLanguageServer:
                     "documentSymbolProvider": True,
                     "documentFormattingProvider": True,
                     "renameProvider": {"prepareProvider": True},
+                    "signatureHelpProvider": {"triggerCharacters": ["(", ","]},
                 },
                 "serverInfo": {"name": "ASHZ Language Server", "version": "0.17.0"},
             }
@@ -340,6 +447,11 @@ class ASHZLanguageServer:
         elif method == "textDocument/documentSymbol":
             uri = params.get("textDocument", {}).get("uri")
             result = self._document_symbols(self.documents.get(uri, ""))
+            self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
+        elif method == "textDocument/signatureHelp":
+            uri = params.get("textDocument", {}).get("uri")
+            result = self._signature_help(self.documents.get(uri, ""),
+                                          params.get("position", {}))
             self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
         elif method == "textDocument/prepareRename":
             uri = params.get("textDocument", {}).get("uri")
