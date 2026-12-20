@@ -6,7 +6,7 @@
 - [ ] v0.3 follow-up: polished diagnostics, formatter, escape sequences, robust map-key validation and standard library modules.
 - [x] v0.4 web foundation (experimental): localhost HTTP server, request/response maps, JSON response encoding and a runnable web example.
 - [x] v0.12: HTTP server hardening with request-size limits, malformed-length handling, request timeouts, safer response validation and regression tests (verified on Python 3.10–3.13).
-- [ ] v0.4: static type annotations, type checker, generics design and module system.
+- [x] v0.14: initial static type checker for annotated variables, assignments, function parameters and returns, integrated into `ashz check`; dynamic values remain `any`.
 - [x] v0.7: initial bytecode instruction set, compiler and experimental stack VM.
 - [x] v0.8: VM control flow, lexical scopes, arrays, maps, indexing and for-in iteration.
 - [x] v0.9: VM functions, call frames, recursion, closures and standard built-in calls.
