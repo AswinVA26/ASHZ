@@ -344,10 +344,65 @@ show number("42");
         self.assertIn("PRINT", listing)
         self.assertTrue(listing.endswith("HALT"))
 
-    def test_bytecode_vm_rejects_unsupported_language_features(self):
-        program = Parser(Lexer('import "module.ashz";').scan_tokens()).parse()
-        with self.assertRaises(RuntimeAshError):
-            BytecodeCompiler().compile(program)
+    def test_bytecode_vm_relative_module_imports_and_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "shared.ashz").write_text(
+                'show "loaded"; fun greet(name) { return "Hello " + name; }',
+                encoding="utf-8",
+            )
+            source = 'import "shared.ashz"; import "shared.ashz"; show greet("ASHZ");'
+            program = Parser(Lexer(source).scan_tokens()).parse()
+            code = BytecodeCompiler().compile(program, module_dir=root)
+            output = io.StringIO()
+            with redirect_stdout(output):
+                BytecodeVM().run(code)
+            self.assertEqual(output.getvalue(), "loaded\\nHello ASHZ\\n")
+
+    def test_bytecode_vm_nested_relative_module_imports(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "lib").mkdir()
+            (root / "lib" / "nested.ashz").write_text(
+                'fun nested_value() { return "nested"; }', encoding="utf-8"
+            )
+            (root / "lib" / "main.ashz").write_text(
+                'import "nested.ashz"; fun module_value() { return nested_value(); }',
+                encoding="utf-8",
+            )
+            program = Parser(Lexer('import "lib/main.ashz"; show module_value();').scan_tokens()).parse()
+            output = io.StringIO()
+            with redirect_stdout(output):
+                BytecodeVM().run(BytecodeCompiler().compile(program, module_dir=root))
+            self.assertEqual(output.getvalue(), "nested\\n")
+
+    def test_bytecode_vm_rejects_missing_module(self):
+        with tempfile.TemporaryDirectory() as directory:
+            program = Parser(Lexer('import "missing.ashz";').scan_tokens()).parse()
+            with self.assertRaisesRegex(RuntimeAshError, "Module not found"):
+                BytecodeCompiler().compile(program, module_dir=directory)
+
+    def test_bytecode_vm_rejects_module_path_escape(self):
+        with tempfile.TemporaryDirectory() as directory:
+            program = Parser(Lexer('import "../outside.ashz";').scan_tokens()).parse()
+            with self.assertRaisesRegex(RuntimeAshError, "escapes the project directory"):
+                BytecodeCompiler().compile(program, module_dir=directory)
+
+    def test_bytecode_vm_rejects_invalid_module_extension(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "module.txt").write_text("show 1;", encoding="utf-8")
+            program = Parser(Lexer('import "module.txt";').scan_tokens()).parse()
+            with self.assertRaisesRegex(RuntimeAshError, "must use the .ashz extension"):
+                BytecodeCompiler().compile(program, module_dir=directory)
+
+    def test_bytecode_vm_detects_circular_module_imports(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "a.ashz").write_text('import "b.ashz";', encoding="utf-8")
+            (root / "b.ashz").write_text('import "a.ashz";', encoding="utf-8")
+            program = Parser(Lexer('import "a.ashz";').scan_tokens()).parse()
+            with self.assertRaisesRegex(RuntimeAshError, "Cyclic module import"):
+                BytecodeCompiler().compile(program, module_dir=root)
 
     def test_type_and_number(self):
         self.assertEqual(execute('show type([1]); show number("42");'), "array\n42\n")
