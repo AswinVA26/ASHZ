@@ -56,7 +56,7 @@ show profile["language"] + " total: " + total(scores);
 - Single-line `//` comments
 - Experimental localhost HTTP server with request maps, response maps, JSON responses, a 1 MiB request-body limit, malformed-length rejection and 10-second socket timeouts (`serve`)
 
-## Editor integration (initial LSP)\n\nASHZ includes a dependency-free stdio Language Server Protocol server with document diagnostics, keyword and built-in completion, and hover documentation. Start it with:\n\n```powershell\npython ashz.py lsp\n```\n\nConfigure your editor's language-client extension to launch this command in the repository environment. A ready-to-install VS Code extension, cross-file navigation, rename and formatting over LSP are not included yet.\n\n## CLI commands\n
+## Editor integration (initial LSP)\n\nASHZ includes a dependency-free stdio Language Server Protocol server with document diagnostics, keyword and built-in completion, hover documentation, local go-to-definition, document symbols and document formatting. Start it with:\n\n```powershell\npython ashz.py lsp\n```\n\nConfigure your editor's language-client extension to launch this command in the repository environment. LSP document formatting uses the canonical AST formatter and honors the editor indentation options. Files containing `//` comments are left unchanged because comment-preserving formatting is not implemented yet. A ready-to-install VS Code extension, cross-file navigation and rename are not included yet.\n\n## CLI commands\n
 Check a source file for lexical, syntax and supported static type errors without executing it:
 
 ```powershell
