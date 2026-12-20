@@ -294,5 +294,22 @@ class LanguageServerTests(unittest.TestCase):
             self.assertNotIn("disk_value", imported[0][1])
 
 
+    def test_go_to_definition_respects_nested_block_shadowing(self):
+        server, _ = self.make_server()
+        uri = "file:///demo.ashz"
+        source = "let item = 1;\\n{\\n  let item = 2;\\n  show item;\\n}\\nshow item;"
+        result = server._definition(uri, source, {"line": 3, "character": 7})
+        self.assertEqual(result["uri"], uri)
+        self.assertEqual(result["range"]["start"], {"line": 2, "character": 6})
+
+    def test_go_to_definition_resolves_function_parameter_binding(self):
+        server, _ = self.make_server()
+        uri = "file:///demo.ashz"
+        source = "let value = 1;\\nfun display(value) { show value; }"
+        result = server._definition(uri, source, {"line": 1, "character": 28})
+        self.assertEqual(result["uri"], uri)
+        self.assertEqual(result["range"]["start"], {"line": 1, "character": 12})
+
+
 if __name__ == "__main__":
     unittest.main()
