@@ -12,7 +12,7 @@
 - [x] v0.9: VM functions, call frames, recursion, closures and standard built-in calls.
 - [x] v0.10: VM runtime type annotations, typed function signatures, disassembler and reproducible benchmark harness.
 - [x] v0.11: VM module loading with nested relative imports, one-time caching, cycle detection and project-root path protections.
-- [ ] v0.6: package manager, lockfile, standard library and cross-platform installer.
+- [x] v0.15: initial local package manager with project initialization, JSON manifest, lockfile, and local package add/list/remove commands. Remote registries and a broader standard library remain future work.
 - [ ] v0.13: CLI developer tooling, syntax checking, formatter, improved diagnostics and editor integration. The `ashz check` command, source-aware line/column diagnostics, and initial AST formatter (`ashz format`, `ashz format --check`) are implemented; comment-preserving formatting and editor integration remain.
 - [ ] v1.0: stable specification, compatibility guarantees, security review and release process.
 
