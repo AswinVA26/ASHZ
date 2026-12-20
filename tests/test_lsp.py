@@ -50,6 +50,38 @@ class LanguageServerTests(unittest.TestCase):
         parameter = server._definition(uri, source, {"line": 0, "character": 32})
         self.assertEqual(parameter["range"]["start"], {"line": 0, "character": 10})
 
+    def test_go_to_definition_resolves_imported_module_function(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "math.ashz").write_text(
+                "fun double(value) { return value * 2; }\\n", encoding="utf-8"
+            )
+            server, _ = self.make_server()
+            server.root_path = root.resolve()
+            uri = (root / "main.ashz").as_uri()
+            source = 'import "math.ashz";\\nshow double(4);'
+            result = server._definition(uri, source, {"line": 1, "character": 8})
+            self.assertEqual(result["uri"], (root / "math.ashz").as_uri())
+            self.assertEqual(result["range"]["start"], {"line": 0, "character": 4})
+
+    def test_go_to_definition_does_not_follow_import_outside_workspace(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "workspace"
+            root.mkdir()
+            outside = Path(directory) / "outside.ashz"
+            outside.write_text("fun secret() { return 1; }", encoding="utf-8")
+            server, _ = self.make_server()
+            server.root_path = root.resolve()
+            uri = (root / "main.ashz").as_uri()
+            source = 'import "../outside.ashz";\\nshow secret();'
+            self.assertIsNone(server._definition(uri, source, {"line": 1, "character": 7}))
+
     def test_document_symbols_lists_functions_variables_and_parameters(self):
         server, output = self.make_server()
         symbols = server._document_symbols(
