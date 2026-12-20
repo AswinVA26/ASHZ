@@ -1,6 +1,8 @@
 """Minimal stdio-based Language Server Protocol support for ASHZ."""
 import json
 import sys
+from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 from .tokens import TokenType
 
@@ -39,6 +41,7 @@ class ASHZLanguageServer:
         self.input = input_stream or sys.stdin.buffer
         self.output = output_stream or sys.stdout.buffer
         self.documents = {}
+        self.root_path = None
 
     def _send(self, payload):
         body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
@@ -189,22 +192,73 @@ class ASHZLanguageServer:
             end += 1
         return text[start:end] if start != end else None
 
+    def _uri_to_path(self, uri):
+        parsed = urlparse(uri)
+        if parsed.scheme != "file":
+            return None
+        path = Path(unquote(parsed.path))
+        if sys.platform == "win32" and len(str(path)) > 2 and str(path)[0] == "/" and str(path)[2] == ":":
+            path = Path(str(path)[1:])
+        return path
+
+    def _imported_documents(self, uri, source):
+        """Load direct relative imports, constrained to the opened workspace."""
+        if self.root_path is None:
+            return []
+        try:
+            tokens = Lexer(source).scan_tokens()
+        except ASHZError:
+            return []
+        current_path = self._uri_to_path(uri)
+        if current_path is None:
+            return []
+        results = []
+        for index, token in enumerate(tokens[:-1]):
+            if token.type != TokenType.IMPORT or tokens[index + 1].type != TokenType.STRING:
+                continue
+            relative = tokens[index + 1].literal
+            if not isinstance(relative, str):
+                continue
+            candidate = (current_path.parent / relative).resolve()
+            if candidate.suffix != ".ashz":
+                candidate = candidate.with_suffix(".ashz")
+            try:
+                candidate.relative_to(self.root_path)
+            except ValueError:
+                continue
+            imported_uri = candidate.as_uri()
+            imported_source = self.documents.get(imported_uri)
+            if imported_source is None:
+                try:
+                    imported_source = candidate.read_text(encoding="utf-8")
+                except (OSError, UnicodeError):
+                    continue
+            results.append((imported_uri, imported_source))
+        return results
+
     def _definition(self, uri, source, position):
         word = self._word_at(source, position)
         if not word:
             return None
         declarations = [item for item in self._declarations(source) if item["name"] == word]
-        if not declarations:
-            return None
-        line = position.get("line", 0)
-        character = position.get("character", 0)
-        before = [item for item in declarations
-                  if (item["line"], item["character"]) <= (line, character)]
-        target = before[-1] if before else declarations[0]
-        return {"uri": uri, "range": {
-            "start": {"line": target["line"], "character": target["character"]},
-            "end": {"line": target["line"], "character": target["character"] + len(word)},
-        }}
+        if declarations:
+            line = position.get("line", 0)
+            character = position.get("character", 0)
+            before = [item for item in declarations
+                      if (item["line"], item["character"]) <= (line, character)]
+            target = before[-1] if before else declarations[0]
+            return {"uri": uri, "range": {
+                "start": {"line": target["line"], "character": target["character"]},
+                "end": {"line": target["line"], "character": target["character"] + len(word)},
+            }}
+        for imported_uri, imported_source in self._imported_documents(uri, source):
+            for target in self._declarations(imported_source):
+                if target["name"] == word:
+                    return {"uri": imported_uri, "range": {
+                        "start": {"line": target["line"], "character": target["character"]},
+                        "end": {"line": target["line"], "character": target["character"] + len(word)},
+                    }}
+        return None
 
     def _rename(self, uri, source, position, new_name):
         """Rename matching identifier tokens in the current document.
@@ -383,6 +437,11 @@ class ASHZLanguageServer:
         params = message.get("params") or {}
         request_id = message.get("id")
         if method == "initialize":
+            root_uri = params.get("rootUri") or params.get("workspaceFolders", [{}])[0].get("uri") if params.get("workspaceFolders") else params.get("rootUri")
+            if root_uri:
+                root_path = self._uri_to_path(root_uri)
+                if root_path is not None:
+                    self.root_path = root_path.resolve()
             result = {
                 "capabilities": {
                     "textDocumentSync": 1,
