@@ -2,7 +2,7 @@
 
 **ASHZ** is an experimental general-purpose programming language with its own syntax, lexer, recursive-descent parser, AST, interpreter, experimental bytecode VM and editor tooling through the Language Server Protocol (LSP). Python bootstraps the current implementation; Python is not the language users write.
 
-> Current milestone: editor tooling is expanding; the initial LSP and VS Code extension scaffold are available. The runtime remains experimental. The runtime is a Python tree-walking interpreter, not yet a native compiler or production-ready language.
+> **Project status:** Alpha / developer preview. The runtime, bytecode VM, package manager and editor tooling are evolving. ASHZ is not yet a stable 1.0 release and compatibility is not guaranteed.
 
 ## Requirements
 - Python 3.10+
@@ -47,7 +47,7 @@ show profile["language"] + " total: " + total(scores);
 - Arithmetic, comparison, equality and short-circuit logical operators
 - `show`, `if`/`else`, `while` and `for (item in collection)`
 - Lexer and parser diagnostics with line/column locations and source-line caret pointers
-- Canonical AST-based source formatter with idempotence and a non-mutating `format --check` mode (currently refuses files containing `//` comments to avoid losing them)
+- Canonical AST-based source formatter with idempotence and a non-mutating `format --check` mode; standalone line comments are preserved, while unsupported inline-comment cases are conservatively left unchanged
 - Named functions, parameters, returns, closures and recursion
 - Mutable arrays, maps, indexing and indexed assignment
 - Built-ins: `len`, `type`, `str`, `number`, `clock`, `keys`, `values`, `has`, `push`, `pop`, `contains`, `upper`, `lower`, `trim`, `split`, `join`, `replace`, `starts_with`, `ends_with`, `abs`, `round`, `min`, `max`, `sqrt`, `json_parse`, `json_stringify`
@@ -58,9 +58,9 @@ show profile["language"] + " total: " + total(scores);
 
 ## Editor integration
 
-ASHZ includes a stdio Language Server Protocol server with document diagnostics, keyword and built-in completion, hover documentation, local go-to-definition, document symbols and document formatting. Start it manually with `python ashz.py lsp`.
+ASHZ includes a stdio Language Server Protocol server with document diagnostics, keyword and built-in completion, hover documentation, local go-to-definition, document symbols and document formatting, signature help, rename and Find All References. Some cross-file and scope cases remain incomplete. Start it manually with `python ashz.py lsp`.
 
-An initial Visual Studio Code extension is available in [`vscode-extension/`](vscode-extension/README.md). It adds `.ashz` recognition, syntax highlighting, snippets, editor bracket/indent support and an LSP client. Open the ASHZ repository folder in VS Code, build the extension from that directory with `npm install` and `npm run compile`, then press F5 to launch an Extension Development Host. Python 3.10+ is required to run the language server. The formatter leaves files containing `//` comments unchanged until comment-preserving formatting is implemented.
+An initial Visual Studio Code extension is available in [`vscode-extension/`](vscode-extension/README.md). It adds `.ashz` recognition, syntax highlighting, snippets, editor bracket/indent support and an LSP client. Open the ASHZ repository folder in VS Code, build the extension from that directory with `npm install` and `npm run compile`, then press F5 to launch an Extension Development Host. Python 3.10+ is required to run the language server. The formatter conservatively avoids edits when comment placement cannot be safely preserved.
 
 ## CLI commands\n
 Check a source file for lexical, syntax and supported static type errors without executing it:
@@ -82,6 +82,8 @@ python ashz.py disassemble examples/basics.ashz
 python -m unittest discover -s tests -v
 ```
 
+GitHub Actions runs the test suite on Python 3.10–3.13 and validates the source distribution and wheel build.
+
 ## Execution engines
 The default `interpreter` engine executes the full currently implemented language using the Python tree-walking runtime. An experimental stack-based bytecode compiler and VM can be selected with `python ashz.py run examples/basics.ashz --engine vm`. The VM supports declarations and assignments with runtime type annotations, typed function parameters and return values, lexical block scopes, control flow, collections, named functions, recursion, closures, short-circuit logical operators, standard built-ins, and relative module imports. VM module loading uses one-time import caching, nested relative paths, cycle detection, `.ashz` extension checks, and project-root path protections. HTTP `serve` remains interpreter-only. Inspect compiled instructions with `python ashz.py disassemble examples/basics.ashz`. Run the local benchmark with `python benchmarks/benchmark_vm.py`; results depend on your machine and are not a performance claim.
 
@@ -94,4 +96,7 @@ See [web development guide](docs/web-development.md), [language specification](d
 The HTTP server is an experimental single-threaded development server bound to localhost, not a production deployment server. The Python interpreter is a bootstrap, not a speed claim. The performance path is profiling, bytecode compilation, a dedicated VM and measured optimization. Adoption depends on real developer value, reliable tooling, libraries, interoperability and community support. AI recommendations cannot be guaranteed.
 
 ## Contributing
-Issues and pull requests are welcome. The language is experimental and its syntax may change before v1.0.
+Issues and pull requests are welcome. Until 1.0, syntax and behavior may change. Please include regression tests for bug fixes and run the full test suite before submitting changes.
+
+## License
+ASHZ is distributed under the MIT License. See [LICENSE](LICENSE).
