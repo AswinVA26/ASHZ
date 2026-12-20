@@ -404,6 +404,86 @@ show number("42");
             with self.assertRaisesRegex(RuntimeAshError, "Cyclic module import"):
                 BytecodeCompiler().compile(program, module_dir=root)
 
+    def test_http_server_accepts_normal_request(self):
+        interpreter = Interpreter()
+        program = Parser(Lexer('fun handler(request) { return {"status": 200, "body": "ASHZ OK"}; }').scan_tokens()).parse()
+        interpreter.interpret(program)
+        handler = interpreter.environment.values["handler"]
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        thread = threading.Thread(target=interpreter._serve, args=(port, handler), daemon=True)
+        with redirect_stdout(io.StringIO()):
+            thread.start()
+            deadline = time.time() + 3
+            response = None
+            while time.time() < deadline:
+                try:
+                    response = urlopen(f"http://127.0.0.1:{port}/health", timeout=1)
+                    break
+                except OSError:
+                    time.sleep(0.05)
+            self.assertIsNotNone(response)
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.read().decode(), "ASHZ OK")
+
+    def test_http_server_rejects_oversized_request_body(self):
+        interpreter = Interpreter()
+        program = Parser(Lexer('fun handler(request) { return {"status": 200, "body": "accepted"}; }').scan_tokens()).parse()
+        interpreter.interpret(program)
+        handler = interpreter.environment.values["handler"]
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        thread = threading.Thread(target=interpreter._serve, args=(port, handler), daemon=True)
+        with redirect_stdout(io.StringIO()):
+            thread.start()
+            deadline = time.time() + 3
+            connected = False
+            while time.time() < deadline:
+                try:
+                    with socket.create_connection(("127.0.0.1", port), timeout=1):
+                        connected = True
+                    break
+                except OSError:
+                    time.sleep(0.05)
+            self.assertTrue(connected)
+            with socket.create_connection(("127.0.0.1", port), timeout=2) as client:
+                client.sendall(
+                    b"POST / HTTP/1.1\\r\\nHost: localhost\\r\\n"
+                    b"Content-Length: 1048577\\r\\nConnection: close\\r\\n\\r\\n"
+                )
+                result = client.recv(4096)
+            self.assertIn(b"413 Request Entity Too Large", result)
+            self.assertIn(b"1 MiB limit", result)
+
+    def test_http_server_rejects_malformed_content_length(self):
+        interpreter = Interpreter()
+        program = Parser(Lexer('fun handler(request) { return {"status": 200, "body": "accepted"}; }').scan_tokens()).parse()
+        interpreter.interpret(program)
+        handler = interpreter.environment.values["handler"]
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        thread = threading.Thread(target=interpreter._serve, args=(port, handler), daemon=True)
+        with redirect_stdout(io.StringIO()):
+            thread.start()
+            deadline = time.time() + 3
+            while time.time() < deadline:
+                try:
+                    with socket.create_connection(("127.0.0.1", port), timeout=1):
+                        break
+                except OSError:
+                    time.sleep(0.05)
+            with socket.create_connection(("127.0.0.1", port), timeout=2) as client:
+                client.sendall(
+                    b"POST / HTTP/1.1\\r\\nHost: localhost\\r\\n"
+                    b"Content-Length: -1\\r\\nConnection: close\\r\\n\\r\\n"
+                )
+                result = client.recv(4096)
+            self.assertIn(b"400 Bad Request", result)
+            self.assertIn(b"Invalid Content-Length", result)
+
     def test_type_and_number(self):
         self.assertEqual(execute('show type([1]); show number("42");'), "array\n42\n")
 
