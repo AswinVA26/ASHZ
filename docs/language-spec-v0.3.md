@@ -179,7 +179,7 @@ ashz check examples/typed.ashz
 
 The command parses the source and runs the lightweight `TypeChecker` without executing the program. It checks declared variable initializers and assignments, annotated function arguments and returns, known function arity, and selected operator/collection constraints.
 
-This is an intentionally limited analysis, not a sound type system. Dynamic or unresolved values are treated as `any`; imported declarations are not loaded; branch-sensitive flow, complete control-flow return analysis, inferred collection element types and all runtime behavior are not proven. A successful check does not guarantee that execution will succeed. Runtime type checks remain active in both engines.
+This is an intentionally limited analysis, not a sound type system. Dynamic or unresolved values are treated as `any`; imported declarations are not loaded; branch-sensitive flow, inferred collection element types and all runtime behavior are not proven. For functions with an explicit non-`nil` return annotation, the checker verifies that a return is present on every statically recognized path through blocks and `if/else` branches; loops are not assumed to execute. This is a basic structural check, not full control-flow or reachability analysis. A successful check does not guarantee that execution will succeed. Runtime type checks remain active in both engines.
 
 ## 9. Bytecode VM
 
