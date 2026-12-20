@@ -227,6 +227,30 @@ let score: number = get_score();
         program = Parser(Lexer(source).scan_tokens()).parse()
         self.assertTrue(TypeChecker().check(program))
 
+    def test_static_type_checker_infers_chained_forward_function_returns(self):
+        source = """
+let score: number = get_score();
+fun get_score() {
+    return calculate_score();
+}
+fun calculate_score() {
+    return 42;
+}
+"""
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        self.assertTrue(TypeChecker().check(program))
+
+    def test_static_type_checker_rejects_mismatch_before_function_declaration(self):
+        source = """
+let score: string = get_score();
+fun get_score() {
+    return 42;
+}
+"""
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        with self.assertRaisesRegex(TypeCheckError, "initialized with number"):
+            TypeChecker().check(program)
+
     def test_static_type_checker_rejects_inferred_return_type_mismatch(self):
         source = """
 fun get_score() {
