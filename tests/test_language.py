@@ -58,7 +58,7 @@ class LanguageTests(unittest.TestCase):
         formatted = Formatter().format_source(source)
         self.assertIn('fun add(a, b) {', formatted)
         self.assertIn('return (a + b);', formatted)
-        self.assertEqual(execute(formatted), '5\\n')
+        self.assertEqual(execute(formatted), "5\n")
 
     def test_formatter_refuses_to_drop_comments(self):
         with self.assertRaises(FormatError):
