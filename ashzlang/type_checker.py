@@ -346,9 +346,19 @@ class TypeChecker:
                     self._error(f"Cannot assign {value_type} to map value of type {map_value_type}.", node.bracket)
                 return map_value_type
             if collection.startswith("array<"):
+                if index_type not in ("number", ANY):
+                    self._error(f"Array index must be number, got {index_type}.", node.bracket)
                 element_type = self._array_element_type(collection)
                 if isinstance(node, IndexAssign) and not self._compatible(value_type, element_type):
                     self._error(f"Cannot assign {value_type} to array element of type {element_type}.", node.bracket)
                 return element_type
-            return "string" if collection == "string" and isinstance(node, Index) else ANY
+            if collection == "array" and index_type not in ("number", ANY):
+                self._error(f"Array index must be number, got {index_type}.", node.bracket)
+            if collection == "string":
+                if index_type not in ("number", ANY):
+                    self._error(f"String index must be number, got {index_type}.", node.bracket)
+                if isinstance(node, IndexAssign):
+                    self._error("Strings do not support indexed assignment.", node.bracket)
+                return "string"
+            return ANY
         return ANY
