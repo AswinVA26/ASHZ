@@ -52,7 +52,7 @@ class Formatter:
                 char = line[i]
                 if in_string:
                     if escaped: escaped = False
-                    elif char == "\\\\": escaped = True
+                    elif char == "\\": escaped = True
                     elif char == '"': in_string = False
                 elif char == '"': in_string = True
                 elif char == '/' and line[i + 1] == '/':
