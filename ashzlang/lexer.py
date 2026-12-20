@@ -12,22 +12,25 @@ KEYWORDS = {
 
 class Lexer:
     def __init__(self, source):
-        self.source=source; self.tokens=[]; self.start=0; self.current=0; self.line=1
+        self.source=source; self.tokens=[]; self.start=0; self.current=0; self.line=1; self.column=1; self.start_line=1; self.start_column=1
 
     def scan_tokens(self):
         while not self._end():
-            self.start=self.current; self._scan()
-        self.tokens.append(Token(TokenType.EOF,"",None,self.line))
+            self.start=self.current; self.start_line=self.line; self.start_column=self.column; self._scan()
+        self.tokens.append(Token(TokenType.EOF,"",None,self.line,self.column))
         return self.tokens
 
     def _end(self): return self.current >= len(self.source)
     def _advance(self):
-        c=self.source[self.current]; self.current+=1; return c
+        c=self.source[self.current]; self.current+=1
+        if c=="\\n": self.line+=1; self.column=1
+        else: self.column+=1
+        return c
     def _peek(self): return "\0" if self._end() else self.source[self.current]
     def _match(self,c):
         if self._end() or self.source[self.current]!=c: return False
-        self.current+=1; return True
-    def _add(self,k,v=None): self.tokens.append(Token(k,self.source[self.start:self.current],v,self.line))
+        self._advance(); return True
+    def _add(self,k,v=None): self.tokens.append(Token(k,self.source[self.start:self.current],v,self.start_line,self.start_column))
 
     def _scan(self):
         c=self._advance()
@@ -56,20 +59,19 @@ class Lexer:
             while not self._end() and (self._peek().isalnum() or self._peek()=="_"):
                 chars.append(self._advance())
             word = "".join(chars)
-            self.tokens.append(Token(KEYWORDS.get(word, TokenType.IDENTIFIER), word, None, self.line))
-        else: raise LexError(f"Unexpected character {c!r} at line {self.line}")
+            self.tokens.append(Token(KEYWORDS.get(word, TokenType.IDENTIFIER), word, None, self.start_line, self.start_column))
+        else: raise LexError(f"Unexpected character {c!r} at line {self.start_line}, column {self.start_column}.", self.start_line, self.start_column)
 
     def _string(self):
         chars = []
         escapes = {'"': '"', "\\": "\\", "n": "\n", "r": "\r", "t": "\t", "0": "\0"}
         while self._peek() != '"' and not self._end():
             if self._peek() == "\n":
-                self.line += 1
                 chars.append(self._advance())
             elif self._peek() == "\\":
                 self._advance()
                 if self._end():
-                    raise LexError(f"Unterminated escape sequence at line {self.line}")
+                    raise LexError(f"Unterminated escape sequence at line {self.line}, column {self.column}.", self.line, self.column)
                 escaped = self._advance()
                 if escaped not in escapes:
                     raise LexError(f"Unknown escape sequence '\\{escaped}' at line {self.line}")
@@ -77,7 +79,7 @@ class Lexer:
             else:
                 chars.append(self._advance())
         if self._end():
-            raise LexError(f"Unterminated string at line {self.line}")
+            raise LexError(f"Unterminated string at line {self.start_line}, column {self.start_column}.", self.start_line, self.start_column)
         self._advance()
         self._add(TokenType.STRING, "".join(chars))
 
