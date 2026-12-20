@@ -34,3 +34,5 @@ Build a clear use case, reliable documentation, stable tooling, useful libraries
 - [x] v0.27: Infer homogeneous map key/value types and propagate them through map indexing, indexed assignment, iteration and collection helpers; strengthen static checks for `push`, `pop`, `keys`, `values`, `has` and `contains`.
 
 - [x] v0.28: Infer return types for unannotated functions from consistent return expressions and propagate the result to subsequent call sites; preserve `any` for mixed or unresolved returns.
+
+- [x] v0.29: Resolve unannotated function return types across forward and chained top-level function calls with bounded fixed-point passes; recheck top-level expressions so earlier call sites receive inferred types. Mixed or unresolved returns remain dynamic.
