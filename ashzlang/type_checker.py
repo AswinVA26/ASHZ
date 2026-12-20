@@ -122,7 +122,12 @@ class TypeChecker:
             return
         if isinstance(node, For):
             iterable_type = self._expr(node.iterable)
-            element_type = self._array_element_type(iterable_type) if iterable_type.startswith("array<") else {"array": ANY, "string": "string", "map": "string"}.get(iterable_type)
+            if iterable_type.startswith("array<"):
+                element_type = self._array_element_type(iterable_type)
+            elif iterable_type.startswith("map<"):
+                element_type = self._map_parts(iterable_type)[0]
+            else:
+                element_type = {"array": ANY, "string": "string", "map": "string"}.get(iterable_type)
             if element_type is None and iterable_type != ANY:
                 self._error(f"Cannot iterate over a value of type {iterable_type}.", node.name)
             self.scopes.append({})
@@ -246,6 +251,38 @@ class TypeChecker:
                     if not self._compatible(actual, expected):
                         self._error(f"Argument {index + 1} to '{callee_name}' expects {expected}, got {actual}.", node.paren)
                 return result
+            if callee_name in {"push", "pop", "keys", "values", "has", "contains"}:
+                counts = {"push": 2, "pop": 1, "keys": 1, "values": 1, "has": 2, "contains": 2}
+                if len(node.arguments) != counts[callee_name]:
+                    self._error(f"Built-in '{callee_name}' expects {counts[callee_name]} arguments, got {len(node.arguments)}.", node.paren)
+                args = [self._expr(argument) for argument in node.arguments]
+                collection = args[0]
+                if callee_name in {"push", "pop"} and collection != ANY and collection != "array" and not collection.startswith("array<"):
+                    self._error(f"Built-in '{callee_name}' requires an array, got {collection}.", node.paren)
+                if callee_name in {"keys", "values"} and collection != ANY and collection != "map" and not collection.startswith("map<"):
+                    self._error(f"Built-in '{callee_name}' requires a map, got {collection}.", node.paren)
+                if callee_name == "push":
+                    element = self._array_element_type(collection)
+                    if collection.startswith("array<") and not self._compatible(args[1], element):
+                        self._error(f"Built-in 'push' expects array element type {element}, got {args[1]}.", node.paren)
+                    return "number"
+                if callee_name == "pop":
+                    return self._array_element_type(collection) if collection.startswith("array<") else ANY
+                if callee_name in {"keys", "values"}:
+                    if collection.startswith("map<"):
+                        key_type, value_type = self._map_parts(collection)
+                        return f"array<{key_type if callee_name == 'keys' else value_type}>"
+                    return "array<any>"
+                if callee_name in {"has", "contains"}:
+                    if collection.startswith("map<"):
+                        key_type, _ = self._map_parts(collection)
+                        if not self._compatible(args[1], key_type):
+                            self._error(f"Built-in '{callee_name}' expects map key type {key_type}, got {args[1]}.", node.paren)
+                    elif collection.startswith("array<") and callee_name == "contains":
+                        element = self._array_element_type(collection)
+                        if not self._compatible(args[1], element):
+                            self._error(f"Built-in 'contains' expects array element type {element}, got {args[1]}.", node.paren)
+                    return "boolean"
             self._expr(node.callee)
             for argument in node.arguments:
                 self._expr(argument)
