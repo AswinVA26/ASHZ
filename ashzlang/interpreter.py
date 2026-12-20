@@ -125,6 +125,12 @@ class Interpreter:
         class RequestHandler(BaseHTTPRequestHandler):
             protocol_version = "HTTP/1.1"
 
+            def handle(self):
+                try:
+                    super().handle()
+                except (OSError, TimeoutError):
+                    self.close_connection = True
+
             def _send_error_response(self, status, message):
                 payload = message.encode("utf-8")
                 self.send_response(status)
