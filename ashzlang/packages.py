@@ -1,0 +1,95 @@
+"""Project and local-package management for ASHZ.
+
+ASHZ currently supports vendored local packages only. Remote registries are
+intentionally not implied or contacted by these commands.
+"""
+import json
+import re
+import shutil
+from pathlib import Path
+
+MANIFEST = "ashz.json"
+LOCKFILE = "ashz.lock"
+PACKAGE_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
+
+
+class PackageError(Exception):
+    pass
+
+
+def _read_manifest(root):
+    path = root / MANIFEST
+    if not path.is_file():
+        raise PackageError(f"No {MANIFEST} found. Run 'ashz init' first.")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise PackageError(f"Cannot read {MANIFEST}: {exc}")
+    if not isinstance(data, dict) or not isinstance(data.get("dependencies", {}), dict):
+        raise PackageError(f"{MANIFEST} must contain an object-valued 'dependencies' field.")
+    data.setdefault("dependencies", {})
+    return data
+
+
+def _write_json(path, data):
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def init_project(root):
+    root = Path(root).resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    manifest = root / MANIFEST
+    if manifest.exists():
+        raise PackageError(f"{manifest} already exists.")
+    project_name = root.name or "ashz-project"
+    _write_json(manifest, {"name": project_name, "version": "0.1.0", "dependencies": {}})
+    entry = root / "main.ashz"
+    if not entry.exists():
+        entry.write_text('show "Hello from ASHZ";\n', encoding="utf-8")
+    (root / "packages").mkdir(exist_ok=True)
+    _write_json(root / LOCKFILE, {"lockfile_version": 1, "dependencies": {}})
+    return manifest
+
+
+def add_local_package(root, name, source):
+    if not PACKAGE_NAME.fullmatch(name):
+        raise PackageError("Invalid package name. Use 1-64 letters, digits, '_' or '-' and start with a letter.")
+    root = Path(root).resolve()
+    data = _read_manifest(root)
+    source = Path(source).resolve()
+    if not source.is_dir():
+        raise PackageError(f"Local package directory not found: {source}")
+    if not (source / "main.ashz").is_file():
+        raise PackageError("A local package must contain main.ashz.")
+    destination = (root / "packages" / name).resolve()
+    try:
+        destination.relative_to((root / "packages").resolve())
+    except ValueError:
+        raise PackageError("Package destination escapes the packages directory.")
+    if destination.exists():
+        raise PackageError(f"Package '{name}' is already installed.")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(source, destination, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    relative = (Path("packages") / name).as_posix()
+    data["dependencies"][name] = {"type": "path", "path": relative}
+    _write_json(root / MANIFEST, data)
+    lock = {"lockfile_version": 1, "dependencies": data["dependencies"]}
+    _write_json(root / LOCKFILE, lock)
+    return destination
+
+
+def list_packages(root):
+    return _read_manifest(Path(root).resolve())["dependencies"]
+
+
+def remove_package(root, name):
+    root = Path(root).resolve()
+    data = _read_manifest(root)
+    if name not in data["dependencies"]:
+        raise PackageError(f"Package '{name}' is not listed in {MANIFEST}.")
+    package_path = root / "packages" / name
+    if package_path.exists():
+        shutil.rmtree(package_path)
+    del data["dependencies"][name]
+    _write_json(root / MANIFEST, data)
+    _write_json(root / LOCKFILE, {"lockfile_version": 1, "dependencies": data["dependencies"]})
