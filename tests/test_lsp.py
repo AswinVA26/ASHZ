@@ -39,6 +39,25 @@ class LanguageServerTests(unittest.TestCase):
         self.assertEqual(diagnostics[0]["severity"], 1)
         self.assertIn("declared number", diagnostics[0]["message"])
 
+    def test_go_to_definition_resolves_variable_and_function_names(self):
+        server, output = self.make_server()
+        uri = "file:///demo.ashz"
+        source = "fun greet(name: string) { show name; }\nlet answer = 42;\nshow answer;"
+        server.documents[uri] = source
+        result = server._definition(uri, source, {"line": 2, "character": 7})
+        self.assertEqual(result["uri"], uri)
+        self.assertEqual(result["range"]["start"], {"line": 1, "character": 4})
+        parameter = server._definition(uri, source, {"line": 0, "character": 28})
+        self.assertEqual(parameter["range"]["start"], {"line": 0, "character": 10})
+
+    def test_document_symbols_lists_functions_variables_and_parameters(self):
+        server, output = self.make_server()
+        symbols = server._document_symbols(
+            "fun greet(name: string) { show name; }\nlet answer = 42;"
+        )
+        names = [item["name"] for item in symbols]
+        self.assertEqual(names, ["greet", "name", "answer"])
+
     def test_document_open_publishes_diagnostics(self):
         server, output = self.make_server()
         server._handle({
