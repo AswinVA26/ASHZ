@@ -4,7 +4,6 @@ Comments are not yet represented in the AST, so formatting refuses files
 containing line comments rather than silently deleting them.
 """
 import json
-import re
 
 from .errors import ASHZError
 from .ast_nodes import (
@@ -30,6 +29,27 @@ class Formatter:
         statements = Parser(Lexer(source).scan_tokens()).parse()
         rendered = self._statements(statements, 0)
         return rendered + ("\n" if rendered else "")
+
+    @staticmethod
+    def _has_line_comment(source):
+        in_string = False
+        escaped = False
+        i = 0
+        while i < len(source):
+            char = source[i]
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif char == "\\\\":
+                    escaped = True
+                elif char == '"':
+                    in_string = False
+            elif char == '"':
+                in_string = True
+            elif char == "/" and i + 1 < len(source) and source[i + 1] == "/":
+                return True
+            i += 1
+        return False
 
     def _statements(self, statements, level):
         return "\n".join(self._statement(node, level) for node in statements)
