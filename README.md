@@ -2,7 +2,7 @@
 
 **ASHZ** is an experimental general-purpose programming language with its own syntax, lexer, recursive-descent parser, AST and interpreter. Python bootstraps the current implementation; Python is not the language users write.
 
-> Current milestone: v0.11.0 bytecode VM module loading (experimental). The runtime is a Python tree-walking interpreter, not yet a native compiler or production-ready language.
+> Current milestone: v0.13 developer tooling (in progress); v0.12 HTTP server hardening is complete. The runtime is a Python tree-walking interpreter, not yet a native compiler or production-ready language.
 
 ## Requirements
 - Python 3.10+
@@ -48,6 +48,22 @@ show profile["language"] + " total: " + total(scores);
 - Type annotations are currently enforced at runtime; whole-program static analysis is not implemented yet.
 - Single-line `//` comments
 - Experimental localhost HTTP server with request maps, response maps, JSON responses, a 1 MiB request-body limit, malformed-length rejection and 10-second socket timeouts (`serve`)
+
+## CLI commands
+
+Check a source file for lexical and syntax errors without executing it:
+
+```powershell
+python ashz.py check examples/basics.ashz
+```
+
+Run a source file or inspect its bytecode:
+
+```powershell
+python ashz.py run examples/basics.ashz
+python ashz.py run examples/basics.ashz --engine vm
+python ashz.py disassemble examples/basics.ashz
+```
 
 ## Tests
 ```powershell
