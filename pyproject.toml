@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,9 +8,30 @@ version = "0.10.0"
 description = "ASHZ programming language and runtime"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "MIT"}
+license = {file = "LICENSE"}
 authors = [{name = "ASHZ contributors"}]
 dependencies = []
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Interpreters",
+    "Topic :: Software Development :: Compilers",
+]
+keywords = ["ashz", "programming-language", "interpreter", "language-server"]
+
+[project.urls]
+Homepage = "https://github.com/AswinVA26/ASHZ"
+Repository = "https://github.com/AswinVA26/ASHZ"
+Issues = "https://github.com/AswinVA26/ASHZ/issues"
 
 [project.scripts]
 ashz = "ashzlang.cli:main"
