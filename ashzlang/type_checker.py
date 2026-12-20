@@ -170,6 +170,14 @@ class TypeChecker:
         return ANY
 
     @staticmethod
+    def _map_parts(type_name):
+        if type_name.startswith("map<") and type_name.endswith(">"):
+            parts = type_name[4:-1].split(",", 1)
+            if len(parts) == 2:
+                return parts[0], parts[1]
+        return ANY, ANY
+
+    @staticmethod
     def _compatible(actual, expected):
         return (actual == expected or actual == ANY or expected == ANY
                 or (expected == "array" and actual.startswith("array<"))
@@ -212,7 +220,7 @@ class TypeChecker:
                 if op == "+" and left.startswith("array<") and right.startswith("array<"):
                     left_element = self._array_element_type(left)
                     right_element = self._array_element_type(right)
-                    merged = left_element if self._compatible(right_element, left_element) else ANY
+                    merged = left_element if left_element == right_element else ANY
                     return f"array<{merged}>"
                 for value in (left, right):
                     if value not in ("number", ANY):
@@ -251,15 +259,29 @@ class TypeChecker:
                 element_type = ANY
             return f"array<{element_type}>"
         if isinstance(node, MapLiteral):
-            for key, value in node.entries:
-                self._expr(key); self._expr(value)
-            return "map"
+            key_types = [self._expr(key) for key, _ in node.entries]
+            value_types = [self._expr(value) for _, value in node.entries]
+            if not key_types:
+                return f"map<{ANY},{ANY}>"
+            key_type, value_type = key_types[0], value_types[0]
+            if any(item != key_type for item in key_types[1:]):
+                key_type = ANY
+            if any(item != value_type for item in value_types[1:]):
+                value_type = ANY
+            return f"map<{key_type},{value_type}>"
         if isinstance(node, (Index, IndexAssign)):
             collection = self._expr(node.collection)
-            self._expr(node.index)
+            index_type = self._expr(node.index)
             value_type = self._expr(node.value) if isinstance(node, IndexAssign) else ANY
-            if collection not in ("array", "map", "string", ANY) and not collection.startswith("array<"):
+            if collection not in ("array", "map", "string", ANY) and not collection.startswith(("array<", "map<")):
                 self._error(f"Indexing is not supported for {collection}.", node.bracket)
+            if collection.startswith("map<"):
+                key_type, map_value_type = self._map_parts(collection)
+                if not self._compatible(index_type, key_type):
+                    self._error(f"Map index expects key type {key_type}, got {index_type}.", node.bracket)
+                if isinstance(node, IndexAssign) and not self._compatible(value_type, map_value_type):
+                    self._error(f"Cannot assign {value_type} to map value of type {map_value_type}.", node.bracket)
+                return map_value_type
             if collection.startswith("array<"):
                 element_type = self._array_element_type(collection)
                 if isinstance(node, IndexAssign) and not self._compatible(value_type, element_type):
