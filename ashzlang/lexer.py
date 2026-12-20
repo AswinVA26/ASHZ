@@ -23,7 +23,7 @@ class Lexer:
     def _end(self): return self.current >= len(self.source)
     def _advance(self):
         c=self.source[self.current]; self.current+=1
-        if c=="\\n": self.line+=1; self.column=1
+        if c=="\n": self.line+=1; self.column=1
         else: self.column+=1
         return c
     def _peek(self): return "\0" if self._end() else self.source[self.current]
@@ -49,7 +49,7 @@ class Lexer:
                 while self._peek()!="\n" and not self._end(): self._advance()
             else: self._add(TokenType.SLASH)
         elif c in " \r\t": pass
-        elif c=="\n": self.line+=1
+        elif c=="\n": pass
         elif c=='"': self._string()
         elif c.isdigit(): self._number()
         elif c.isalpha() or c=="_":
