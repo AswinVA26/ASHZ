@@ -47,7 +47,7 @@ class LanguageServerTests(unittest.TestCase):
         result = server._definition(uri, source, {"line": 2, "character": 7})
         self.assertEqual(result["uri"], uri)
         self.assertEqual(result["range"]["start"], {"line": 1, "character": 4})
-        parameter = server._definition(uri, source, {"line": 0, "character": 28})
+        parameter = server._definition(uri, source, {"line": 0, "character": 32})
         self.assertEqual(parameter["range"]["start"], {"line": 0, "character": 10})
 
     def test_document_symbols_lists_functions_variables_and_parameters(self):
