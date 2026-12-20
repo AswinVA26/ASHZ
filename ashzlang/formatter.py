@@ -24,7 +24,7 @@ class Formatter:
         self.indent = indent
 
     def format_source(self, source):
-        if re.search(r"(?m)^\s*//|(?<!:)//", source):
+        if self._has_line_comment(source):
             raise FormatError("Formatting files with // comments is not supported yet; remove comments or leave the file unchanged.")
         statements = Parser(Lexer(source).scan_tokens()).parse()
         rendered = self._statements(statements, 0)
