@@ -23,9 +23,9 @@ def main() -> int:
         source = args.file.read_text(encoding="utf-8")
         program = Parser(Lexer(source).scan_tokens()).parse()
         if args.command == "disassemble":
-            print(disassemble(BytecodeCompiler().compile(program)))
+            print(disassemble(BytecodeCompiler().compile(program, module_dir=args.file.resolve().parent)))
         elif args.engine == "vm":
-            BytecodeVM().run(BytecodeCompiler().compile(program))
+            BytecodeVM().run(BytecodeCompiler().compile(program, module_dir=args.file.resolve().parent))
         else:
             Interpreter(module_dir=args.file.resolve().parent).interpret(program)
         return 0
