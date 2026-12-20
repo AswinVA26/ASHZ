@@ -8,6 +8,7 @@ from .errors import ASHZError
 from .lexer import Lexer
 from .parser import Parser
 from .type_checker import TypeChecker
+from .formatter import Formatter
 
 KEYWORDS = [
     ("let", "Declare a variable"), ("show", "Print a value"),
@@ -231,8 +232,9 @@ class ASHZLanguageServer:
                     "hoverProvider": True,
                     "definitionProvider": True,
                     "documentSymbolProvider": True,
+                    "documentFormattingProvider": True,
                 },
-                "serverInfo": {"name": "ASHZ Language Server", "version": "0.16.0"},
+                "serverInfo": {"name": "ASHZ Language Server", "version": "0.17.0"},
             }
             self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
         elif method == "initialized":
@@ -286,7 +288,27 @@ class ASHZLanguageServer:
             uri = params.get("textDocument", {}).get("uri")
             result = self._document_symbols(self.documents.get(uri, ""))
             self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
-        elif method == "shutdown":
+        elif method == "textDocument/formatting":
+            uri = params.get("textDocument", {}).get("uri")
+            source = self.documents.get(uri, "")
+            options = params.get("options", {})
+            tab_size = options.get("tabSize", 4)
+            insert_spaces = options.get("insertSpaces", True)
+            if not isinstance(tab_size, int) or isinstance(tab_size, bool) or not 1 <= tab_size <= 16:
+                tab_size = 4
+            indent = " " * tab_size if insert_spaces else "\\t"
+            try:
+                formatted = Formatter(indent=indent).format_source(source)
+                edits = [] if formatted == source else [{
+                    "range": {
+                        "start": {"line": 0, "character": 0},
+                        "end": {"line": len(source.splitlines()), "character": 0},
+                    },
+                    "newText": formatted,
+                }]
+            except ASHZError:
+                edits = []
+            self._send({"jsonrpc": "2.0", "id": request_id, "result": edits})
             self._send({"jsonrpc": "2.0", "id": request_id, "result": None})
         elif method == "exit":
             return False
