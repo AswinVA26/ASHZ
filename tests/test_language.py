@@ -592,6 +592,47 @@ show number("42");
             with self.assertRaisesRegex(RuntimeAshError, "Cyclic module import"):
                 BytecodeCompiler().compile(program, module_dir=root)
 
+    def test_cli_vm_resolves_imports_relative_to_source_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project = root / "project"
+            elsewhere = root / "elsewhere"
+            project.mkdir()
+            elsewhere.mkdir()
+            (project / "math.ashz").write_text(
+                "fun double(value) { return value * 2; }", encoding="utf-8"
+            )
+            source = project / "main.ashz"
+            source.write_text(
+                'import "math.ashz"; show double(21);', encoding="utf-8"
+            )
+            output = io.StringIO()
+            with patch("pathlib.Path.cwd", return_value=elsewhere), patch.object(
+                sys, "argv", ["ashz", "run", str(source), "--engine", "vm"]
+            ), redirect_stdout(output):
+                self.assertEqual(cli_main(), 0)
+            self.assertEqual(output.getvalue(), "42\\n")
+
+    def test_cli_vm_disassemble_resolves_imports_relative_to_source_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project = root / "project"
+            elsewhere = root / "elsewhere"
+            project.mkdir()
+            elsewhere.mkdir()
+            (project / "math.ashz").write_text(
+                "fun double(value) { return value * 2; }", encoding="utf-8"
+            )
+            source = project / "main.ashz"
+            source.write_text('import "math.ashz"; show double(21);', encoding="utf-8")
+            output = io.StringIO()
+            with patch("pathlib.Path.cwd", return_value=elsewhere), patch.object(
+                sys, "argv", ["ashz", "disassemble", str(source)]
+            ), redirect_stdout(output):
+                self.assertEqual(cli_main(), 0)
+            self.assertIn("MAKE_FUNCTION", output.getvalue())
+            self.assertIn("double", output.getvalue())
+
     def test_http_server_accepts_normal_request(self):
         interpreter = Interpreter()
         program = Parser(Lexer('fun handler(request) { return {"status": 200, "body": "ASHZ OK"}; }').scan_tokens()).parse()
