@@ -47,7 +47,7 @@ show profile["language"] + " total: " + total(scores);
 - Module syntax: `import "relative/path.ashz";` (modules share the importing program's global environment)
 - Type annotations are currently enforced at runtime; whole-program static analysis is not implemented yet.
 - Single-line `//` comments
-- Experimental localhost HTTP server with request maps, response maps and JSON responses (`serve`)
+- Experimental localhost HTTP server with request maps, response maps, JSON responses, a 1 MiB request-body limit, malformed-length rejection and 10-second socket timeouts (`serve`)
 
 ## Tests
 ```powershell
