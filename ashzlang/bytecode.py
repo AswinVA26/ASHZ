@@ -3,10 +3,11 @@ from dataclasses import dataclass
 import json
 import math
 import time
+from pathlib import Path
 
 from .ast_nodes import (
     Assign, Binary, Block, Call, ExpressionStatement, For, Function, If,
-    Index, IndexAssign, Let, ListLiteral, Literal, Logical, MapLiteral,
+    Import, Index, IndexAssign, Let, ListLiteral, Literal, Logical, MapLiteral,
     Return, Show, Unary, Variable, While,
 )
 from .errors import RuntimeAshError
@@ -39,12 +40,52 @@ class NativeFunction:
 
 class BytecodeCompiler:
     """Compile ASHZ statements and expressions to stack bytecode."""
-    def compile(self, statements):
+    def compile(self, statements, module_dir=None):
         self.code = []
+        self.module_root = Path(module_dir or Path.cwd()).resolve()
+        self.module_dirs = [self.module_root]
+        self.imported_modules = set()
+        self.active_modules = []
         for statement in statements:
             self._statement(statement)
         self._emit("HALT")
         return self.code
+
+    def _import_module(self, statement):
+        requested = Path(statement.path.literal)
+        line = statement.path.line
+        if requested.is_absolute():
+            raise RuntimeAshError(f"Imports must use relative paths at line {line}.")
+        candidate = (self.module_dirs[-1] / requested).resolve()
+        try:
+            candidate.relative_to(self.module_root)
+        except ValueError:
+            raise RuntimeAshError(f"Import path escapes the project directory at line {line}.")
+        if candidate.suffix != ".ashz":
+            raise RuntimeAshError(f"ASHZ modules must use the .ashz extension at line {line}.")
+        if not candidate.is_file():
+            raise RuntimeAshError(f"Module not found: {requested} at line {line}.")
+        if candidate in self.active_modules:
+            chain = " -> ".join(p.name for p in self.active_modules + [candidate])
+            raise RuntimeAshError(f"Cyclic module import: {chain}.")
+        if candidate in self.imported_modules:
+            return
+        from .lexer import Lexer
+        from .parser import Parser
+        try:
+            source = candidate.read_text(encoding="utf-8")
+            statements = Parser(Lexer(source).scan_tokens()).parse()
+        except OSError as exc:
+            raise RuntimeAshError(f"Could not read module {requested}: {exc}")
+        self.active_modules.append(candidate)
+        self.module_dirs.append(candidate.parent)
+        try:
+            for child in statements:
+                self._statement(child)
+            self.imported_modules.add(candidate)
+        finally:
+            self.module_dirs.pop()
+            self.active_modules.pop()
 
     def _emit(self, opcode, operand=None):
         self.code.append(Instruction(opcode, operand))
@@ -54,7 +95,9 @@ class BytecodeCompiler:
         self.code[index] = Instruction(self.code[index].opcode, target)
 
     def _statement(self, statement):
-        if isinstance(statement, Let):
+        if isinstance(statement, Import):
+            self._import_module(statement)
+        elif isinstance(statement, Let):
             self._expression(statement.initializer)
             self._emit("DEFINE", (statement.name.lexeme, statement.type_name.lexeme if statement.type_name else None))
         elif isinstance(statement, Function):
