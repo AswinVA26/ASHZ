@@ -296,7 +296,7 @@ class ASHZLanguageServer:
             insert_spaces = options.get("insertSpaces", True)
             if not isinstance(tab_size, int) or isinstance(tab_size, bool) or not 1 <= tab_size <= 16:
                 tab_size = 4
-            indent = " " * tab_size if insert_spaces else "\\t"
+            indent = " " * tab_size if insert_spaces else "\t"
             try:
                 formatted = Formatter(indent=indent).format_source(source)
                 edits = [] if formatted == source else [{
@@ -309,7 +309,6 @@ class ASHZLanguageServer:
             except ASHZError:
                 edits = []
             self._send({"jsonrpc": "2.0", "id": request_id, "result": edits})
-            self._send({"jsonrpc": "2.0", "id": request_id, "result": None})
         elif method == "exit":
             return False
         elif request_id is not None:
