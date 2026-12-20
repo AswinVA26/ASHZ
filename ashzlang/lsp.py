@@ -255,6 +255,17 @@ class ASHZLanguageServer:
         word = self._word_at(source, position)
         if not word:
             return None
+        # Prefer the lexical binding selected by the scope resolver. This
+        # prevents a same-named declaration in another block or function from
+        # being mistaken for the target. Keep the declaration-token fallback
+        # for forward references that the sequential resolver cannot bind yet.
+        locations = self._resolved_occurrences(source, position)
+        if locations:
+            line, character = locations[0]
+            return {"uri": uri, "range": {
+                "start": {"line": line, "character": character},
+                "end": {"line": line, "character": character + len(word)},
+            }}
         declarations = [item for item in self._declarations(source) if item["name"] == word]
         if declarations:
             line = position.get("line", 0)
