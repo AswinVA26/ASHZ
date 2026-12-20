@@ -563,8 +563,6 @@ class ASHZLanguageServer:
             word = self._word_at(source, position)
             if word:
                 for imported_uri, imported_source in self._imported_documents(uri, source):
-                    imported = self._references(imported_source,
-                        {"line": -1, "character": -1}, include_declaration)
                     # Imported files are searched by exact identifier tokens.
                     try:
                         imported_tokens = Lexer(imported_source).scan_tokens()
