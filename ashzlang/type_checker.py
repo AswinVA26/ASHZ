@@ -122,7 +122,7 @@ class TypeChecker:
             return
         if isinstance(node, For):
             iterable_type = self._expr(node.iterable)
-            element_type = {"array": ANY, "string": "string", "map": "string"}.get(iterable_type)
+            element_type = self._array_element_type(iterable_type) if iterable_type.startswith("array<") else {"array": ANY, "string": "string", "map": "string"}.get(iterable_type)
             if element_type is None and iterable_type != ANY:
                 self._error(f"Cannot iterate over a value of type {iterable_type}.", node.name)
             self.scopes.append({})
@@ -164,8 +164,16 @@ class TypeChecker:
         return False
 
     @staticmethod
+    def _array_element_type(type_name):
+        if type_name.startswith("array<") and type_name.endswith(">"):
+            return type_name[6:-1]
+        return ANY
+
+    @staticmethod
     def _compatible(actual, expected):
-        return actual == expected or actual == ANY or expected == ANY
+        return (actual == expected or actual == ANY or expected == ANY
+                or (expected == "array" and actual.startswith("array<"))
+                or (expected == "map" and actual.startswith("map<")))
 
     def _expr(self, node):
         if isinstance(node, Literal):
@@ -230,8 +238,13 @@ class TypeChecker:
                 self._expr(argument)
             return ANY
         if isinstance(node, ListLiteral):
-            for value in node.elements: self._expr(value)
-            return "array"
+            element_types = [self._expr(value) for value in node.elements]
+            if not element_types:
+                return f"array<{ANY}>"
+            element_type = element_types[0]
+            if any(not self._compatible(value, element_type) for value in element_types[1:]):
+                element_type = ANY
+            return f"array<{element_type}>"
         if isinstance(node, MapLiteral):
             for key, value in node.entries:
                 self._expr(key); self._expr(value)
@@ -239,8 +252,13 @@ class TypeChecker:
         if isinstance(node, (Index, IndexAssign)):
             collection = self._expr(node.collection)
             self._expr(node.index)
-            if isinstance(node, IndexAssign): self._expr(node.value)
-            if collection not in ("array", "map", "string", ANY):
+            value_type = self._expr(node.value) if isinstance(node, IndexAssign) else ANY
+            if collection not in ("array", "map", "string", ANY) and not collection.startswith("array<"):
                 self._error(f"Indexing is not supported for {collection}.", node.bracket)
+            if collection.startswith("array<"):
+                element_type = self._array_element_type(collection)
+                if isinstance(node, IndexAssign) and not self._compatible(value_type, element_type):
+                    self._error(f"Cannot assign {value_type} to array element of type {element_type}.", node.bracket)
+                return element_type
             return "string" if collection == "string" and isinstance(node, Index) else ANY
         return ANY
