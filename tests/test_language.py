@@ -460,7 +460,7 @@ show number("42");
                         break
                     chunks.append(chunk)
                 result = b"".join(chunks)
-            self.assertIn(b"413 Request Entity Too Large", result)
+            self.assertTrue(result.startswith(b"HTTP/1.1 413 "), result)
             self.assertIn(b"1 MiB limit", result)
 
     def test_http_server_rejects_malformed_content_length(self):
