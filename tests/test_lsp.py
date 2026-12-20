@@ -125,15 +125,15 @@ class LanguageServerTests(unittest.TestCase):
     def test_document_formatting_preserves_standalone_comments(self):
         server, output = self.make_server()
         uri = "file:///demo.ashz"
-        server.documents[uri] = "// keep this header\\nfun greet(name){\\n// keep this body note\\nshow name;\\n}"
+        server.documents[uri] = "// keep this header\nfun greet(name){\n// keep this body note\nshow name;\n}"
         server._handle({
             "jsonrpc": "2.0", "id": 4, "method": "textDocument/formatting",
             "params": {"textDocument": {"uri": uri}, "options": {"tabSize": 2}},
         })
-        response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+        response = json.loads(output.getvalue().split(b"\r\n\r\n", 1)[1])
         self.assertEqual(
             response["result"][0]["newText"],
-            "// keep this header\\nfun greet(name) {\\n  // keep this body note\\n  show name;\\n}\\n",
+            "// keep this header\nfun greet(name) {\n  // keep this body note\n  show name;\n}\n",
         )
 
     def test_document_open_publishes_diagnostics(self):
