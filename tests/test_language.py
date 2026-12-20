@@ -4,15 +4,18 @@ import socket
 import threading
 import time
 import tempfile
+import sys
+from unittest.mock import patch
 from pathlib import Path
 from urllib.request import urlopen
-from contextlib import redirect_stdout
+from contextlib import redirect_stdout, redirect_stderr
 
 from ashzlang.lexer import Lexer
 from ashzlang.parser import Parser
 from ashzlang.interpreter import Interpreter
 from ashzlang.bytecode import BytecodeCompiler, BytecodeVM
 from ashzlang.errors import RuntimeAshError
+from ashzlang.cli import main as cli_main
 
 
 def execute(source):
@@ -24,6 +27,27 @@ def execute(source):
 
 
 class LanguageTests(unittest.TestCase):
+    def test_cli_check_accepts_valid_source_without_running_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "valid.ashz"
+            source.write_text('show "not executed";', encoding="utf-8")
+            output = io.StringIO()
+            with patch.object(sys, "argv", ["ashz", "check", str(source)]):
+                with redirect_stdout(output):
+                    self.assertEqual(cli_main(), 0)
+            self.assertIn("ASHZ check passed:", output.getvalue())
+            self.assertNotIn("not executed", output.getvalue())
+
+    def test_cli_check_reports_invalid_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "invalid.ashz"
+            source.write_text("let = ;", encoding="utf-8")
+            errors = io.StringIO()
+            with patch.object(sys, "argv", ["ashz", "check", str(source)]):
+                with redirect_stderr(errors):
+                    self.assertEqual(cli_main(), 1)
+            self.assertIn("ASHZ error:", errors.getvalue())
+
     def test_keyword_lexemes_keep_first_character(self):
         tokens = Lexer("return true false type").scan_tokens()
         self.assertEqual([token.lexeme for token in tokens[:-1]], ["return", "true", "false", "type"])
