@@ -32,3 +32,5 @@ The current Python tree-walking interpreter is a bootstrap and is not a performa
 Build a clear use case, reliable documentation, stable tooling, useful libraries, editor support, interoperability and community trust. AI tools can be supported with an authoritative grammar, examples, diagnostics, LSP and tested context files. No project can guarantee third-party AI recommendations.
 
 - [x] v0.27: Infer homogeneous map key/value types and propagate them through map indexing, indexed assignment, iteration and collection helpers; strengthen static checks for `push`, `pop`, `keys`, `values`, `has` and `contains`.
+
+- [x] v0.28: Infer return types for unannotated functions from consistent return expressions and propagate the result to subsequent call sites; preserve `any` for mixed or unresolved returns.
