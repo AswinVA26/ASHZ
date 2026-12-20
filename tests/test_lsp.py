@@ -110,7 +110,7 @@ class LanguageServerTests(unittest.TestCase):
     def test_initialize_advertises_signature_help(self):
         server, output = self.make_server()
         server._handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
-        response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+        response = json.loads(output.getvalue().split(b"\r\n\r\n", 1)[1])
         self.assertEqual(response["result"]["capabilities"]["signatureHelpProvider"]["triggerCharacters"], ["(", ","])
 
     def test_signature_help_for_builtin_tracks_active_parameter(self):
@@ -119,7 +119,7 @@ class LanguageServerTests(unittest.TestCase):
         self.assertEqual(result["activeParameter"], 1)
 
     def test_signature_help_for_user_function(self):
-        source = "fun greet(name: string, age: number) { show name; }\\ngreet(\"Ash\", "
+        source = "fun greet(name: string, age: number) { show name; }\ngreet(\"Ash\", "
         result = ASHZLanguageServer._signature_help(source, {"line": 1, "character": 13})
         self.assertEqual(result["signatures"][0]["label"], "greet(name, age)")
         self.assertEqual(result["activeParameter"], 1)
