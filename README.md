@@ -8,6 +8,17 @@
 - Python 3.10+
 - No third-party runtime dependencies
 
+## Install from source
+
+```powershell
+git clone https://github.com/AswinVA26/ASHZ.git
+cd ASHZ
+python -m pip install .
+ashz --help
+```
+
+For development, run commands from the repository root with `python ashz.py`.
+
 ## Run
 ```powershell
 python ashz.py run examples/hello.ashz
@@ -62,7 +73,8 @@ ASHZ includes a stdio Language Server Protocol server with document diagnostics,
 
 An initial Visual Studio Code extension is available in [`vscode-extension/`](vscode-extension/README.md). It adds `.ashz` recognition, syntax highlighting, snippets, editor bracket/indent support and an LSP client. Open the ASHZ repository folder in VS Code, build the extension from that directory with `npm install` and `npm run compile`, then press F5 to launch an Extension Development Host. Python 3.10+ is required to run the language server. The formatter conservatively avoids edits when comment placement cannot be safely preserved.
 
-## CLI commands\n
+## CLI commands
+
 Check a source file for lexical, syntax and supported static type errors without executing it:
 
 ```powershell
