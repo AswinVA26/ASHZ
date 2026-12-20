@@ -643,10 +643,32 @@ class ASHZLanguageServer:
                 item["uri"] = uri
             word = self._word_at(source, position)
             if word:
-                # An imported symbol has no local lexical declaration. In that
-                # case the resolver returns no local binding, but the import
-                # call sites in this document are still valid references.
-                if not result:
+                imported_documents = self._imported_documents(uri, source)
+                imported_matches = []
+                for imported_uri, imported_source in imported_documents:
+                    try:
+                        imported_tokens = Lexer(imported_source).scan_tokens()
+                    except ASHZError:
+                        continue
+                    imported_declarations = {
+                        (item["line"], item["character"])
+                        for item in self._declarations(imported_source)
+                        if item["name"] == word
+                    }
+                    matching_tokens = [
+                        token for token in imported_tokens
+                        if token.type == TokenType.IDENTIFIER and token.lexeme == word
+                    ]
+                    if imported_declarations and matching_tokens:
+                        imported_matches.append(
+                            (imported_uri, matching_tokens, imported_declarations)
+                        )
+
+                # Imported symbols have no local lexical declaration, so the
+                # scope resolver cannot associate their call sites. Only use
+                # this lexical fallback when an imported module declares the
+                # selected name; ordinary unresolved identifiers stay excluded.
+                if not result and imported_matches:
                     try:
                         local_tokens = Lexer(source).scan_tokens()
                     except ASHZError:
@@ -658,20 +680,9 @@ class ASHZLanguageServer:
                                 "start": {"line": line, "character": character},
                                 "end": {"line": line, "character": character + len(word)},
                             }})
-                for imported_uri, imported_source in self._imported_documents(uri, source):
-                    # Imported files are searched by exact identifier tokens.
-                    try:
-                        imported_tokens = Lexer(imported_source).scan_tokens()
-                    except ASHZError:
-                        continue
-                    imported_declarations = {
-                        (item["line"], item["character"])
-                        for item in self._declarations(imported_source)
-                        if item["name"] == word
-                    }
-                    for token in imported_tokens:
-                        if token.type != TokenType.IDENTIFIER or token.lexeme != word:
-                            continue
+
+                for imported_uri, matching_tokens, imported_declarations in imported_matches:
+                    for token in matching_tokens:
                         line, character = token.line - 1, token.column - 1
                         if not include_declaration and (line, character) in imported_declarations:
                             continue
