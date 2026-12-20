@@ -1,6 +1,6 @@
 # ASHZ — Programming Language
 
-**ASHZ** is an experimental general-purpose programming language with its own syntax, lexer, recursive-descent parser, AST and interpreter. Python bootstraps the current implementation; Python is not the language users write.
+**ASHZ** is an experimental general-purpose programming language with its own syntax, lexer, recursive-descent parser, AST, interpreter and experimental bytecode VM. Python bootstraps the current implementation; Python is not the language users write.
 
 > Current milestone: v0.13 developer tooling (in progress); v0.12 HTTP server hardening is complete. The runtime is a Python tree-walking interpreter, not yet a native compiler or production-ready language.
 
@@ -38,6 +38,8 @@ show profile["language"] + " total: " + total(scores);
 
 ## Current features
 - Relative local module imports with one-time loading and cycle detection
+- Project initialization with `ashz init`, JSON manifest (`ashz.json`) and reproducible local dependency lockfile (`ashz.lock`)
+- Local package vendoring with `ashz pkg add`, `ashz pkg list` and `ashz pkg remove`; remote registries are not supported yet
 - Optional type annotations for variables, function parameters and return values (`number`, `string`, `boolean`, `nil`, `array`, `map`, `function`, `any`)
 - Static checks for annotated variable declarations, assignments, function arguments and return values, plus runtime enforcement in both execution engines
 - Variables, reassignment and lexical block scopes
