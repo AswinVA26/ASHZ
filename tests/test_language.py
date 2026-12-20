@@ -450,8 +450,8 @@ show number("42");
             self.assertTrue(connected)
             with socket.create_connection(("127.0.0.1", port), timeout=2) as client:
                 client.sendall(
-                    b"POST / HTTP/1.1\\r\\nHost: localhost\\r\\n"
-                    b"Content-Length: 1048577\\r\\nConnection: close\\r\\n\\r\\n"
+                    b"POST / HTTP/1.1\r\nHost: localhost\r\n"
+                    b"Content-Length: 1048577\r\nConnection: close\r\n\r\n"
                 )
                 result = client.recv(4096)
             self.assertIn(b"413 Request Entity Too Large", result)
@@ -477,8 +477,8 @@ show number("42");
                     time.sleep(0.05)
             with socket.create_connection(("127.0.0.1", port), timeout=2) as client:
                 client.sendall(
-                    b"POST / HTTP/1.1\\r\\nHost: localhost\\r\\n"
-                    b"Content-Length: -1\\r\\nConnection: close\\r\\n\\r\\n"
+                    b"POST / HTTP/1.1\r\nHost: localhost\r\n"
+                    b"Content-Length: -1\r\nConnection: close\r\n\r\n"
                 )
                 result = client.recv(4096)
             self.assertIn(b"400 Bad Request", result)
