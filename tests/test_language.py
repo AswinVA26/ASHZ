@@ -5,6 +5,7 @@ import threading
 import time
 import tempfile
 import sys
+import subprocess
 from unittest.mock import patch
 from pathlib import Path
 from urllib.request import urlopen
@@ -27,6 +28,18 @@ def execute(source):
 
 
 class LanguageTests(unittest.TestCase):
+    def test_root_script_exposes_check_command(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "valid.ashz"
+            source.write_text('show "not executed";', encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(Path(__file__).resolve().parents[1] / "ashz.py"), "check", str(source)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("ASHZ check passed:", result.stdout)
+            self.assertNotIn("not executed", result.stdout)
+
     def test_cli_check_accepts_valid_source_without_running_it(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "valid.ashz"
