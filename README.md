@@ -39,7 +39,7 @@ show profile["language"] + " total: " + total(scores);
 ## Current features
 - Relative local module imports with one-time loading and cycle detection
 - Optional type annotations for variables, function parameters and return values (`number`, `string`, `boolean`, `nil`, `array`, `map`, `function`, `any`)
-- Runtime checks on typed declarations, assignments, function arguments and returned values
+- Static checks for annotated variable declarations, assignments, function arguments and return values, plus runtime enforcement in both execution engines
 - Variables, reassignment and lexical block scopes
 - Numbers, strings, booleans and `nil`
 - Arithmetic, comparison, equality and short-circuit logical operators
@@ -50,13 +50,13 @@ show profile["language"] + " total: " + total(scores);
 - Mutable arrays, maps, indexing and indexed assignment
 - Built-ins: `len`, `type`, `str`, `number`, `clock`, `keys`, `values`, `has`, `push`, `pop`, `contains`, `upper`, `lower`, `trim`, `split`, `join`, `replace`, `starts_with`, `ends_with`, `abs`, `round`, `min`, `max`, `sqrt`, `json_parse`, `json_stringify`
 - Module syntax: `import "relative/path.ashz";` (modules share the importing program's global environment)
-- Type annotations are currently enforced at runtime; whole-program static analysis is not implemented yet.
+- `ashz check` performs lightweight static type analysis without executing the program; unresolved dynamic values and imported symbols are treated as `any`.
 - Single-line `//` comments
 - Experimental localhost HTTP server with request maps, response maps, JSON responses, a 1 MiB request-body limit, malformed-length rejection and 10-second socket timeouts (`serve`)
 
 ## CLI commands
 
-Check a source file for lexical and syntax errors without executing it:
+Check a source file for lexical, syntax and supported static type errors without executing it:
 
 ```powershell
 python ashz.py check examples/basics.ashz
