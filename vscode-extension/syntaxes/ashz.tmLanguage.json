@@ -1,0 +1,113 @@
+{
+  "scopeName": "source.ashz",
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#constants"
+    },
+    {
+      "include": "#builtins"
+    },
+    {
+      "include": "#types"
+    },
+    {
+      "include": "#functions"
+    },
+    {
+      "include": "#operators"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.ashz",
+          "match": "//.*$"
+        }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.ashz",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.ashz",
+          "match": "\\\\\\\\."
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.ashz",
+          "match": "\\\\b\\\\d+(?:\\\\.\\\\d+)?\\\\b"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.ashz",
+          "match": "\\\\b(?:let|show|fun|return|if|else|while|for|in|import)\\\\b"
+        },
+        {
+          "name": "keyword.operator.logical.ashz",
+          "match": "\\\\b(?:and|or)\\\\b"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.ashz",
+          "match": "\\\\b(?:true|false|nil)\\\\b"
+        }
+      ]
+    },
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.ashz",
+          "match": "\\\\b(?:len|type|str|number|clock|keys|values|has|push|pop|contains|upper|lower|trim|split|join|replace|starts_with|ends_with|abs|round|min|max|sqrt|json_parse|json_stringify)\\\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.ashz",
+          "match": "\\\\b(?:number|string|boolean|array|map|function|any)\\\\b"
+        }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        {
+          "name": "entity.name.function.ashz",
+          "match": "(?<=\\\\bfun\\\\s)[A-Za-z_][A-Za-z0-9_]*"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.ashz",
+          "match": "==|!=|<=|>=|=|\\\\+|-|\\\\*|/|%|<|>"
+        }
+      ]
+    }
+  }
+}
