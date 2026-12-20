@@ -42,3 +42,5 @@ Build a clear use case, reliable documentation, stable tooling, useful libraries
 - [x] v0.31: Harden local package removal against path traversal and symlink escapes; add a regression test proving files outside the package directory cannot be deleted.
 
 - [x] v0.32: Validate package manifest dependency names, local package types and canonical `packages/<name>` paths; add malformed-manifest regression coverage.
+
+- [x] v0.33: Validate existing package lockfile version and manifest consistency, preserve compatibility with projects missing a legacy lockfile, and atomically replace JSON metadata files; add regression tests.
