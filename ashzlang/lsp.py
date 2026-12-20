@@ -12,6 +12,7 @@ from .lexer import Lexer
 from .parser import Parser
 from .type_checker import TypeChecker
 from .formatter import Formatter
+from . import ast_nodes as nodes
 
 KEYWORDS = [
     ("let", "Declare a variable"), ("show", "Print a value"),
@@ -258,38 +259,135 @@ class ASHZLanguageServer:
                     }}
         return None
 
-    def _rename(self, uri, source, position, new_name):
-        """Rename matching identifier tokens in the current document.
+    @staticmethod
+    def _resolved_occurrences(source, position):
+        """Resolve a selected identifier to its lexical binding in one document.
 
-        Token-based matching avoids changing text inside strings and comments.
-        Scope-aware shadowing and cross-file edits are intentionally deferred.
+        The AST walk models function, block and for-loop scopes. Invalid or
+        unsupported source returns None so editor operations can fail safely.
         """
+        try:
+            program = Parser(Lexer(source).scan_tokens()).parse()
+        except ASHZError:
+            return None
+        lines = source.splitlines()
+        line = position.get("line", -1)
+        character = position.get("character", -1)
+        if line < 0 or line >= len(lines) or character < 0 or character > len(lines[line]):
+            return None
+        selected = ASHZLanguageServer._word_at(source, position)
+        if not selected:
+            return None
+        scopes = [{}]
+        occurrences = {}
+        selected_binding = None
+
+        def token_key(token):
+            return (token.line - 1, token.column - 1)
+
+        def resolve(name):
+            for scope in reversed(scopes):
+                if name in scope:
+                    return scope[name]
+            return None
+
+        def bind(token):
+            binding = {"name": token.lexeme, "declaration": token_key(token), "uses": []}
+            scopes[-1].setdefault(token.lexeme, binding)
+            occurrences[token_key(token)] = binding
+            return scopes[-1][token.lexeme]
+
+        def expression(node):
+            if node is None:
+                return
+            if isinstance(node, nodes.Variable):
+                binding = resolve(node.name.lexeme)
+                if binding is not None:
+                    binding["uses"].append(token_key(node.name))
+                    occurrences[token_key(node.name)] = binding
+            elif isinstance(node, nodes.Assign):
+                binding = resolve(node.name.lexeme)
+                if binding is not None:
+                    binding["uses"].append(token_key(node.name))
+                    occurrences[token_key(node.name)] = binding
+                expression(node.value)
+            elif isinstance(node, nodes.Call):
+                expression(node.callee)
+                for item in node.arguments: expression(item)
+            elif isinstance(node, (nodes.Unary,)):
+                expression(node.right)
+            elif isinstance(node, (nodes.Binary, nodes.Logical)):
+                expression(node.left); expression(node.right)
+            elif isinstance(node, nodes.ListLiteral):
+                for item in node.elements: expression(item)
+            elif isinstance(node, nodes.MapLiteral):
+                for key, value in node.entries: expression(key); expression(value)
+            elif isinstance(node, nodes.Index):
+                expression(node.collection); expression(node.index)
+            elif isinstance(node, nodes.IndexAssign):
+                expression(node.collection); expression(node.index); expression(node.value)
+
+        def statement(node):
+            if isinstance(node, nodes.Let):
+                expression(node.initializer)
+                bind(node.name)
+            elif isinstance(node, nodes.Function):
+                bind(node.name)
+                scopes.append({})
+                for param in node.params: bind(param)
+                for child in node.body: statement(child)
+                scopes.pop()
+            elif isinstance(node, nodes.Block):
+                scopes.append({})
+                for child in node.statements: statement(child)
+                scopes.pop()
+            elif isinstance(node, nodes.For):
+                expression(node.iterable)
+                scopes.append({})
+                bind(node.name)
+                statement(node.body)
+                scopes.pop()
+            elif isinstance(node, nodes.If):
+                expression(node.condition); statement(node.then_branch)
+                if node.else_branch is not None: statement(node.else_branch)
+            elif isinstance(node, nodes.While):
+                expression(node.condition); statement(node.body)
+            elif isinstance(node, nodes.Show):
+                expression(node.expression)
+            elif isinstance(node, nodes.ExpressionStatement):
+                expression(node.expression)
+            elif isinstance(node, nodes.Return):
+                expression(node.value)
+
+        for item in program:
+            statement(item)
+        selected_key = (line, character)
+        binding = occurrences.get(selected_key)
+        if binding is None:
+            # Cursor may be on any character within the identifier.
+            for key, candidate in occurrences.items():
+                if key[0] == line and key[1] <= character < key[1] + len(candidate["name"]):
+                    binding = candidate
+                    break
+        if binding is None or binding["name"] != selected:
+            return None
+        return sorted(set([binding["declaration"]] + binding["uses"]))
+    def _rename(self, uri, source, position, new_name):
+        """Rename only the selected lexical binding in the current document."""
         import re
         if not isinstance(new_name, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", new_name):
             return None
+        locations = self._resolved_occurrences(source, position)
+        if not locations:
+            return None
         word = self._word_at(source, position)
-        if not word:
-            return None
-        try:
-            tokens = Lexer(source).scan_tokens()
-        except ASHZError:
-            return None
         edits = []
-        for token in tokens:
-            if token.type == TokenType.IDENTIFIER and token.lexeme == word:
-                line = token.line - 1
-                start = token.column - 1
-                edits.append({
-                    "range": {
-                        "start": {"line": line, "character": start},
-                        "end": {"line": line, "character": start + len(word)},
-                    },
-                    "newText": new_name,
-                })
-        if not edits:
-            return None
+        for line, start in locations:
+            edits.append({"range": {
+                "start": {"line": line, "character": start},
+                "end": {"line": line, "character": start + len(word)},
+            }, "newText": new_name})
         return {"changes": {uri: edits}}
-
     def _references(self, source, position, include_declaration=True):
         """Find identifier occurrences in the current document.
 
