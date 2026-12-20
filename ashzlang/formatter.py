@@ -1,7 +1,7 @@
 """Canonical source formatter for ASHZ.
 
-Comments are not yet represented in the AST, so formatting refuses files
-containing line comments rather than silently deleting them.
+Standalone comments are restored after formatting. Inline comments remain
+unsupported and cause editor formatting to leave the document unchanged.
 """
 import json
 
@@ -24,33 +24,51 @@ class Formatter:
         self.indent = indent
 
     def format_source(self, source):
-        if self._has_line_comment(source):
-            raise FormatError("Formatting files with // comments is not supported yet; remove comments or leave the file unchanged.")
-        statements = Parser(Lexer(source).scan_tokens()).parse()
+        prepared, comments = self._protect_comments(source)
+        statements = Parser(Lexer(prepared).scan_tokens()).parse()
         rendered = self._statements(statements, 0)
-        return rendered + ("\n" if rendered else "")
+        rendered = rendered + ("\n" if rendered else "")
+        if comments:
+            restored = []
+            for line in rendered.splitlines():
+                marker = next((key for key in comments if line.strip() == 'show "' + key + '";'), None)
+                if marker is None:
+                    restored.append(line)
+                else:
+                    restored.append(line[:len(line) - len(line.lstrip())] + comments[marker])
+            rendered = "\n".join(restored) + ("\n" if restored else "")
+        return rendered
 
     @staticmethod
-    def _has_line_comment(source):
-        in_string = False
-        escaped = False
-        i = 0
-        while i < len(source):
-            char = source[i]
-            if in_string:
-                if escaped:
-                    escaped = False
-                elif char == "\\":
-                    escaped = True
-                elif char == '"':
-                    in_string = False
-            elif char == '"':
-                in_string = True
-            elif char == "/" and i + 1 < len(source) and source[i + 1] == "/":
-                return True
-            i += 1
-        return False
-
+    def _protect_comments(source):
+        comments = {}
+        prepared = []
+        for index, line in enumerate(source.splitlines()):
+            in_string = False
+            escaped = False
+            comment_at = None
+            i = 0
+            while i < len(line) - 1:
+                char = line[i]
+                if in_string:
+                    if escaped: escaped = False
+                    elif char == "\\\\": escaped = True
+                    elif char == '"': in_string = False
+                elif char == '"': in_string = True
+                elif char == '/' and line[i + 1] == '/':
+                    comment_at = i
+                    break
+                i += 1
+            if comment_at is None:
+                prepared.append(line)
+                continue
+            prefix = line[:comment_at]
+            if prefix.strip():
+                raise FormatError("Inline // comments are preserved by leaving the document unchanged.")
+            marker = "__ASHZ_FORMAT_COMMENT_" + str(index) + "__"
+            comments[marker] = line[comment_at:]
+            prepared.append(prefix + 'show "' + marker + '";')
+        return "\n".join(prepared), comments
     def _statements(self, statements, level):
         return "\n".join(self._statement(node, level) for node in statements)
 
