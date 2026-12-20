@@ -20,6 +20,7 @@ def main() -> int:
     listing = commands.add_parser("disassemble", help="Compile and display bytecode for an ASHZ file")
     listing.add_argument("file", type=Path)
     args = parser.parse_args()
+    source = None
     try:
         source = args.file.read_text(encoding="utf-8")
         program = Parser(Lexer(source).scan_tokens()).parse()
@@ -34,6 +35,15 @@ def main() -> int:
         return 0
     except (OSError, ASHZError) as exc:
         print(f"ASHZ error: {exc}", file=sys.stderr)
+        line = getattr(exc, "line", None)
+        column = getattr(exc, "column", None)
+        if source is not None and line is not None and column is not None:
+            lines = source.splitlines()
+            if 1 <= line <= len(lines):
+                print(f"  --> {args.file}:{line}:{column}", file=sys.stderr)
+                print("   |", file=sys.stderr)
+                print(f"{line:>3} | {lines[line - 1]}", file=sys.stderr)
+                print(f"   | {' ' * (column - 1)}^", file=sys.stderr)
         return 1
 
 
