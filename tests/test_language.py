@@ -17,6 +17,7 @@ from ashzlang.interpreter import Interpreter
 from ashzlang.bytecode import BytecodeCompiler, BytecodeVM
 from ashzlang.errors import RuntimeAshError
 from ashzlang.cli import main as cli_main
+from ashzlang.formatter import Formatter, FormatError
 
 
 def execute(source):
@@ -44,6 +45,34 @@ class LanguageTests(unittest.TestCase):
         with self.assertRaises(LexError) as caught:
             Lexer('show "bad\\q";').scan_tokens()
         self.assertEqual((caught.exception.line, caught.exception.column), (1, 11))
+
+    def test_formatter_is_idempotent_and_preserves_program_behavior(self):
+        source = 'let total=2+3*4;show total;'
+        formatter = Formatter()
+        formatted = formatter.format_source(source)
+        self.assertEqual(formatter.format_source(formatted), formatted)
+        self.assertEqual(execute(formatted), execute(source))
+
+    def test_formatter_formats_functions_and_blocks(self):
+        source = 'fun add(a,b){return a+b;}show add(2,3);'
+        formatted = Formatter().format_source(source)
+        self.assertIn('fun add(a, b) {', formatted)
+        self.assertIn('return (a + b);', formatted)
+        self.assertEqual(execute(formatted), '5\\n')
+
+    def test_formatter_refuses_to_drop_comments(self):
+        with self.assertRaises(FormatError):
+            Formatter().format_source('show 1; // keep this comment')
+
+    def test_cli_format_check_detects_unformatted_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "format.ashz"
+            source.write_text('show 1;', encoding="utf-8")
+            errors = io.StringIO()
+            with patch.object(sys, "argv", ["ashz", "format", "--check", str(source)]):
+                with redirect_stdout(errors):
+                    self.assertEqual(cli_main(), 1)
+            self.assertIn("ASHZ format needed:", errors.getvalue())
 
     def test_parser_error_includes_line_and_column(self):
         from ashzlang.errors import ParseError
