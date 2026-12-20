@@ -389,34 +389,17 @@ class ASHZLanguageServer:
             }, "newText": new_name})
         return {"changes": {uri: edits}}
     def _references(self, source, position, include_declaration=True):
-        """Find identifier occurrences in the current document.
-
-        Token matching excludes comments and string contents. Scope-aware
-        binding resolution and cross-file indexing remain future work.
-        """
+        """Find references to the selected lexical binding in this document."""
+        locations = self._resolved_occurrences(source, position)
+        if not locations:
+            return []
+        if not include_declaration:
+            locations = locations[1:]
         word = self._word_at(source, position)
-        if not word:
-            return []
-        try:
-            tokens = Lexer(source).scan_tokens()
-        except ASHZError:
-            return []
-        declaration_positions = {
-            (item["line"], item["character"])
-            for item in self._declarations(source) if item["name"] == word
-        }
-        references = []
-        for token in tokens:
-            if token.type != TokenType.IDENTIFIER or token.lexeme != word:
-                continue
-            line, character = token.line - 1, token.column - 1
-            if not include_declaration and (line, character) in declaration_positions:
-                continue
-            references.append({"uri": None, "range": {
-                "start": {"line": line, "character": character},
-                "end": {"line": line, "character": character + len(word)},
-            }})
-        return references
+        return [{"uri": None, "range": {
+            "start": {"line": line, "character": character},
+            "end": {"line": line, "character": character + len(word)},
+        }} for line, character in locations]
     @staticmethod
     def _signature_help(source, position):
         """Return signature help for a built-in or user-defined function call."""
