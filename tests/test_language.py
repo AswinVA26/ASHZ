@@ -39,6 +39,12 @@ class LanguageTests(unittest.TestCase):
             Lexer("let value = 1;\n  show @;").scan_tokens()
         self.assertEqual((caught.exception.line, caught.exception.column), (2, 8))
 
+    def test_unknown_string_escape_includes_line_and_column(self):
+        from ashzlang.errors import LexError
+        with self.assertRaises(LexError) as caught:
+            Lexer('show "bad\\q";').scan_tokens()
+        self.assertEqual((caught.exception.line, caught.exception.column), (1, 11))
+
     def test_parser_error_includes_line_and_column(self):
         from ashzlang.errors import ParseError
         with self.assertRaises(ParseError) as caught:
