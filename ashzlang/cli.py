@@ -9,6 +9,7 @@ from .lexer import Lexer
 from .parser import Parser
 from .formatter import Formatter
 from .type_checker import TypeChecker
+from .packages import PackageError, init_project, add_local_package, list_packages, remove_package
 
 
 def main() -> int:
@@ -24,9 +25,38 @@ def main() -> int:
     formatting.add_argument("--check", action="store_true", help="Exit with status 1 if formatting changes are needed")
     listing = commands.add_parser("disassemble", help="Compile and display bytecode for an ASHZ file")
     listing.add_argument("file", type=Path)
+    init = commands.add_parser("init", help="Create an ASHZ project manifest and starter file")
+    init.add_argument("directory", nargs="?", type=Path, default=Path("."))
+    package = commands.add_parser("pkg", help="Manage vendored local ASHZ packages")
+    package_commands = package.add_subparsers(dest="package_command", required=True)
+    package_add = package_commands.add_parser("add", help="Copy a local package into packages/")
+    package_add.add_argument("name")
+    package_add.add_argument("--path", required=True, type=Path, help="Source package directory")
+    package_list = package_commands.add_parser("list", help="List project dependencies")
+    package_remove = package_commands.add_parser("remove", help="Remove a local package")
+    package_remove.add_argument("name")
     args = parser.parse_args()
     source = None
     try:
+        if args.command == "init":
+            manifest = init_project(args.directory)
+            print(f"ASHZ project initialized: {manifest.parent}")
+            return 0
+        if args.command == "pkg":
+            root = Path.cwd()
+            if args.package_command == "add":
+                installed = add_local_package(root, args.name, args.path)
+                print(f"Installed local package '{args.name}' at {installed}")
+            elif args.package_command == "remove":
+                remove_package(root, args.name)
+                print(f"Removed package '{args.name}'")
+            else:
+                dependencies = list_packages(root)
+                if not dependencies:
+                    print("No packages installed.")
+                for name, details in sorted(dependencies.items()):
+                    print(f"{name}  ({details.get('type', 'unknown')}: {details.get('path', '')})")
+            return 0
         source = args.file.read_text(encoding="utf-8")
         program = Parser(Lexer(source).scan_tokens()).parse()
         if args.command == "check":
@@ -49,7 +79,7 @@ def main() -> int:
         else:
             Interpreter(module_dir=args.file.resolve().parent).interpret(program)
         return 0
-    except (OSError, ASHZError) as exc:
+    except (OSError, ASHZError, PackageError) as exc:
         print(f"ASHZ error: {exc}", file=sys.stderr)
         line = getattr(exc, "line", None)
         column = getattr(exc, "column", None)
