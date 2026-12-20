@@ -21,6 +21,7 @@
 - [x] v0.22: Add token-based Find All References in the current document and directly imported modules, with optional declaration inclusion.
 - [x] v0.23 (partial): Resolve local bindings through function, block and for-loop scopes for same-document rename and Find All References. Cross-file symbol binding, recursive import indexing and workspace-wide reverse-reference discovery remain future work.
 - [x] v0.24: Align the language specification with the implemented interpreter, static checker, bytecode VM, module loading and tooling; test CLI VM imports relative to the entry source file, including disassembly. Static analysis limitations and experimental features are documented explicitly.
+- [x] v0.25: Extend static checking to detect missing return paths in functions with explicit non-`nil` return types; recognize direct returns, blocks and complete `if/else` branches, with regression coverage.
 - [ ] v1.0: stable specification, compatibility guarantees, security review and release process.
 
 ## Performance strategy
