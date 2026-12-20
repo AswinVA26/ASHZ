@@ -7,6 +7,7 @@ from .interpreter import Interpreter
 from .bytecode import BytecodeCompiler, BytecodeVM, disassemble
 from .lexer import Lexer
 from .parser import Parser
+from .formatter import Formatter
 
 
 def main() -> int:
@@ -17,6 +18,9 @@ def main() -> int:
     run.add_argument("--engine", choices=("interpreter", "vm"), default="interpreter", help="Execution engine")
     check = commands.add_parser("check", help="Check an ASHZ file for lexical and syntax errors without running it")
     check.add_argument("file", type=Path)
+    formatting = commands.add_parser("format", help="Format an ASHZ source file")
+    formatting.add_argument("file", type=Path)
+    formatting.add_argument("--check", action="store_true", help="Exit with status 1 if formatting changes are needed")
     listing = commands.add_parser("disassemble", help="Compile and display bytecode for an ASHZ file")
     listing.add_argument("file", type=Path)
     args = parser.parse_args()
@@ -26,6 +30,16 @@ def main() -> int:
         program = Parser(Lexer(source).scan_tokens()).parse()
         if args.command == "check":
             print(f"ASHZ check passed: {args.file}")
+        elif args.command == "format":
+            formatted = Formatter().format_source(source)
+            if args.check:
+                if formatted != source:
+                    print(f"ASHZ format needed: {args.file}")
+                    return 1
+                print(f"ASHZ format check passed: {args.file}")
+            else:
+                args.file.write_text(formatted, encoding="utf-8")
+                print(f"ASHZ formatted: {args.file}")
         elif args.command == "disassemble":
             print(disassemble(BytecodeCompiler().compile(program)))
         elif args.engine == "vm":
