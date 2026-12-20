@@ -251,5 +251,46 @@ class LanguageServerTests(unittest.TestCase):
         self.assertIsNone(result)
 
 
-if __name__ == "__main__":
+
+    def test_go_to_definition_follows_nested_imports(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "main.ashz").write_text('import "lib/bridge.ashz";\\nshow reveal();', encoding="utf-8")
+            (root / "lib").mkdir()
+            (root / "lib" / "bridge.ashz").write_text('import "deep/core.ashz";', encoding="utf-8")
+            (root / "lib" / "deep").mkdir()
+            (root / "lib" / "deep" / "core.ashz").write_text(
+                "fun reveal() { return 42; }", encoding="utf-8"
+            )
+            server, _ = self.make_server()
+            server.root_path = root.resolve()
+            uri = (root / "main.ashz").as_uri()
+            source = (root / "main.ashz").read_text(encoding="utf-8")
+            result = server._definition(uri, source, {"line": 1, "character": 7})
+            self.assertEqual(result["uri"], (root / "lib" / "deep" / "core.ashz").as_uri())
+            self.assertEqual(result["range"]["start"], {"line": 0, "character": 4})
+
+    def test_import_index_handles_cycles_and_uses_open_buffers(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "main.ashz").write_text('import "a.ashz";', encoding="utf-8")
+            (root / "a.ashz").write_text('import "b.ashz"; fun disk_value() {}', encoding="utf-8")
+            (root / "b.ashz").write_text('import "a.ashz"; fun disk_other() {}', encoding="utf-8")
+            server, _ = self.make_server()
+            server.root_path = root.resolve()
+            server.documents[(root / "a.ashz").as_uri()] = 'import "b.ashz"; fun buffer_value() {}'
+            imported = server._imported_documents(
+                (root / "main.ashz").as_uri(), (root / "main.ashz").read_text(encoding="utf-8")
+            )
+            self.assertEqual([item[0] for item in imported],
+                             [(root / "a.ashz").as_uri(), (root / "b.ashz").as_uri()])
+            self.assertIn("buffer_value", imported[0][1])
+            self.assertNotIn("disk_value", imported[0][1])
+\n\nif __name__ == "__main__":
     unittest.main()
