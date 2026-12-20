@@ -28,7 +28,8 @@ class LanguageServerTests(unittest.TestCase):
     def test_hover_documents_keywords_builtins_and_types(self):
         self.assertIn("Declare a function", ASHZLanguageServer._hover("fun")["contents"]["value"])
         self.assertIn("Square root", ASHZLanguageServer._hover("sqrt")["contents"]["value"])
-        self.assertIn("Numeric value", ASHZLanguageServer._hover("number")["contents"]["value"])
+        self.assertIn("Convert a value to a number", ASHZLanguageServer._hover("number")["contents"]["value"])
+        self.assertIn("Mutable ordered collection", ASHZLanguageServer._hover("array")["contents"]["value"])
         self.assertIsNone(ASHZLanguageServer._hover("not_a_keyword"))
 
     def test_diagnostics_report_valid_and_invalid_source(self):
