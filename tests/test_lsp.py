@@ -58,6 +58,37 @@ class LanguageServerTests(unittest.TestCase):
         names = [item["name"] for item in symbols]
         self.assertEqual(names, ["greet", "name", "answer"])
 
+    def test_initialize_advertises_document_formatting(self):
+        server, output = self.make_server()
+        server._handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+        response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+        self.assertTrue(response["result"]["capabilities"]["documentFormattingProvider"])
+
+    def test_document_formatting_returns_full_document_edit(self):
+        server, output = self.make_server()
+        uri = "file:///demo.ashz"
+        server.documents[uri] = "let total=1;show total;"
+        server._handle({
+            "jsonrpc": "2.0", "id": 2, "method": "textDocument/formatting",
+            "params": {
+                "textDocument": {"uri": uri},
+                "options": {"tabSize": 2, "insertSpaces": True},
+            },
+        })
+        response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+        self.assertEqual(response["result"][0]["newText"], "let total = 1;\\nshow total;\\n")
+
+    def test_document_formatting_leaves_unsupported_comments_unchanged(self):
+        server, output = self.make_server()
+        uri = "file:///demo.ashz"
+        server.documents[uri] = "show 1; // keep this comment"
+        server._handle({
+            "jsonrpc": "2.0", "id": 3, "method": "textDocument/formatting",
+            "params": {"textDocument": {"uri": uri}, "options": {"tabSize": 4}},
+        })
+        response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+        self.assertEqual(response["result"], [])
+
     def test_document_open_publishes_diagnostics(self):
         server, output = self.make_server()
         server._handle({
