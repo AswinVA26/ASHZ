@@ -36,3 +36,5 @@ Build a clear use case, reliable documentation, stable tooling, useful libraries
 - [x] v0.28: Infer return types for unannotated functions from consistent return expressions and propagate the result to subsequent call sites; preserve `any` for mixed or unresolved returns.
 
 - [x] v0.29: Resolve unannotated function return types across forward and chained top-level function calls with bounded fixed-point passes; recheck top-level expressions so earlier call sites receive inferred types. Mixed or unresolved returns remain dynamic.
+
+- [x] v0.30: Validate statically known array and string index types, and reject indexed assignment to immutable strings; add regression tests and update the language specification.
