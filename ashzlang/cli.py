@@ -10,6 +10,7 @@ from .parser import Parser
 from .formatter import Formatter
 from .type_checker import TypeChecker
 from .packages import PackageError, init_project, add_local_package, list_packages, remove_package
+from .lsp import main as lsp_main
 
 
 def main() -> int:
@@ -25,6 +26,7 @@ def main() -> int:
     formatting.add_argument("--check", action="store_true", help="Exit with status 1 if formatting changes are needed")
     listing = commands.add_parser("disassemble", help="Compile and display bytecode for an ASHZ file")
     listing.add_argument("file", type=Path)
+    commands.add_parser("lsp", help="Start the ASHZ Language Server Protocol server over stdio")
     init = commands.add_parser("init", help="Create an ASHZ project manifest and starter file")
     init.add_argument("directory", nargs="?", type=Path, default=Path("."))
     package = commands.add_parser("pkg", help="Manage vendored local ASHZ packages")
@@ -38,6 +40,8 @@ def main() -> int:
     args = parser.parse_args()
     source = None
     try:
+        if args.command == "lsp":
+            return lsp_main()
         if args.command == "init":
             manifest = init_project(args.directory)
             print(f"ASHZ project initialized: {manifest.parent}")
