@@ -18,7 +18,8 @@
 - [x] v0.19 (partial): LSP prepare-rename and token-safe same-document rename, with tests that avoid changing identifiers inside strings and comments. Rename is currently lexical/name-based within one document; scope-aware and cross-file rename remain future work.
 - [x] v0.20: direct imported-module go-to-definition with workspace-root path confinement and regression tests. Cross-file references and scope-aware rename remain future work.
 - [x] v0.21: LSP formatting preserves standalone line comments and their block indentation; inline comments are conservatively left unchanged.
-- [x] v0.22: Add token-based Find All References in the current document and directly imported modules, with optional declaration inclusion. Results remain lexical/name-based; scope-aware binding and workspace-wide reverse import indexing remain future work.
+- [x] v0.22: Add token-based Find All References in the current document and directly imported modules, with optional declaration inclusion.
+- [x] v0.23 (partial): Resolve local bindings through function, block and for-loop scopes for same-document rename and Find All References. Cross-file symbol binding, recursive import indexing and workspace-wide reverse-reference discovery remain future work.
 - [ ] v1.0: stable specification, compatibility guarantees, security review and release process.
 
 ## Performance strategy
