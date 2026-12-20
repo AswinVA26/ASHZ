@@ -28,6 +28,18 @@ def _read_manifest(root):
     if not isinstance(data, dict) or not isinstance(data.get("dependencies", {}), dict):
         raise PackageError(f"{MANIFEST} must contain an object-valued 'dependencies' field.")
     data.setdefault("dependencies", {})
+    for name, dependency in data["dependencies"].items():
+        if not isinstance(name, str) or not PACKAGE_NAME.fullmatch(name):
+            raise PackageError(f"{MANIFEST} contains an invalid dependency name: {name!r}.")
+        expected_path = (Path("packages") / name).as_posix()
+        if (
+            not isinstance(dependency, dict)
+            or dependency.get("type") != "path"
+            or dependency.get("path") != expected_path
+        ):
+            raise PackageError(
+                f"Dependency '{name}' must be a local path package at '{expected_path}'."
+            )
     return data
 
 
