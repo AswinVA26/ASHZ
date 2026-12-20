@@ -20,3 +20,4 @@ class Token:
     lexeme: str
     literal: object
     line: int
+    column: int = 1
