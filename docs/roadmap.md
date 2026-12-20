@@ -40,3 +40,5 @@ Build a clear use case, reliable documentation, stable tooling, useful libraries
 - [x] v0.30: Validate statically known array and string index types, and reject indexed assignment to immutable strings; add regression tests and update the language specification.
 
 - [x] v0.31: Harden local package removal against path traversal and symlink escapes; add a regression test proving files outside the package directory cannot be deleted.
+
+- [x] v0.32: Validate package manifest dependency names, local package types and canonical `packages/<name>` paths; add malformed-manifest regression coverage.
