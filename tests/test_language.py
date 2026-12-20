@@ -194,6 +194,16 @@ for (key in profile) {
         program = Parser(Lexer(source).scan_tokens()).parse()
         self.assertTrue(TypeChecker().check(program))
 
+    def test_static_type_checker_validates_array_and_string_indexes(self):
+        for source in [
+            'let scores = [10, 20]; show scores["first"];',
+            'let text = "ASHZ"; show text[true];',
+            'let text = "ASHZ"; text[0] = "X";',
+        ]:
+            program = Parser(Lexer(source).scan_tokens()).parse()
+            with self.assertRaises(TypeCheckError):
+                TypeChecker().check(program)
+
     def test_static_type_checker_rejects_invalid_map_key_and_value_types(self):
         for source in [
             'let profile = {"name": "ASHZ"}; show profile[1];',
