@@ -1,4 +1,4 @@
-# ASHZ Language Specification — Experimental 0.30
+# ASHZ Language Specification — Experimental 0.31
 
 **Status:** Alpha / developer preview. This document describes the current implementation, not a frozen compatibility contract. The automated tests are the executable conformance reference. Unsupported behavior is not implied by examples.
 
@@ -196,7 +196,7 @@ The VM is experimental and is not claimed to be faster than the interpreter. HTT
 
 The CLI currently provides `run`, `check`, `format`, `disassemble`, `lsp`, `init` and `pkg`. The stdio LSP provides diagnostics, completion, hover, local go-to-definition, document symbols, formatting, signature help, rename and Find All References. Cross-file symbol resolution and workspace-wide reverse-reference discovery are incomplete. The VS Code extension is an initial scaffold and remains under validation.
 
-The package manager supports project initialization and local vendored package add/list/remove operations. There is no remote package registry.
+The package manager supports project initialization and local vendored package add/list/remove operations. Package removal validates names and confines resolved deletion paths to the project's `packages/` directory. There is no remote package registry.
 
 ## 11. Known limitations
 
