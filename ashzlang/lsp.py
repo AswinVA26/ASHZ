@@ -284,7 +284,8 @@ class ASHZLanguageServer:
                     "hoverProvider": True,
                     "definitionProvider": True,
                     "documentSymbolProvider": True,
-                    "documentFormattingProvider": True,\n                    "renameProvider": {"prepareProvider": True},
+                    "documentFormattingProvider": True,
+                    "renameProvider": {"prepareProvider": True},
                 },
                 "serverInfo": {"name": "ASHZ Language Server", "version": "0.17.0"},
             }
