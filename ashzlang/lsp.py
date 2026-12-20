@@ -555,10 +555,36 @@ class ASHZLanguageServer:
         elif method == "textDocument/references":
             uri = params.get("textDocument", {}).get("uri")
             source = self.documents.get(uri, "")
-            result = self._references(source, params.get("position", {}),
-                (params.get("context") or {}).get("includeDeclaration", True))
+            position = params.get("position", {})
+            include_declaration = (params.get("context") or {}).get("includeDeclaration", True)
+            result = self._references(source, position, include_declaration)
             for item in result:
                 item["uri"] = uri
+            word = self._word_at(source, position)
+            if word:
+                for imported_uri, imported_source in self._imported_documents(uri, source):
+                    imported = self._references(imported_source,
+                        {"line": -1, "character": -1}, include_declaration)
+                    # Imported files are searched by exact identifier tokens.
+                    try:
+                        imported_tokens = Lexer(imported_source).scan_tokens()
+                    except ASHZError:
+                        continue
+                    imported_declarations = {
+                        (item["line"], item["character"])
+                        for item in self._declarations(imported_source)
+                        if item["name"] == word
+                    }
+                    for token in imported_tokens:
+                        if token.type != TokenType.IDENTIFIER or token.lexeme != word:
+                            continue
+                        line, character = token.line - 1, token.column - 1
+                        if not include_declaration and (line, character) in imported_declarations:
+                            continue
+                        result.append({"uri": imported_uri, "range": {
+                            "start": {"line": line, "character": character},
+                            "end": {"line": line, "character": character + len(word)},
+                        }})
             self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
         elif method == "textDocument/formatting":
             uri = params.get("textDocument", {}).get("uri")
