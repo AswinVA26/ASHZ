@@ -162,7 +162,7 @@ class LanguageServerTests(unittest.TestCase):
     def test_initialize_advertises_references(self):
         server, output = self.make_server()
         server._handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
-        response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+        response = json.loads(output.getvalue().split(b"\r\n\r\n", 1)[1])
         self.assertTrue(response["result"]["capabilities"]["referencesProvider"])
     def test_initialize_advertises_prepare_rename(self):
         server, output = self.make_server()
