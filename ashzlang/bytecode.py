@@ -491,4 +491,4 @@ def disassemble(code):
     for index, instruction in enumerate(code):
         operand = "" if instruction.operand is None else " " + repr(instruction.operand)
         lines.append(f"{index:0{width}d}  {instruction.opcode}{operand}")
-    return "\\n".join(lines)
+    return "\n".join(lines)
