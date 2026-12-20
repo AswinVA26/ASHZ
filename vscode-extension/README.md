@@ -9,6 +9,7 @@ This extension adds syntax highlighting, snippets, bracket/indent handling and A
 - Function, variable, conditional and loop snippets.
 - Live diagnostics from the ASHZ lexer, parser and static type checker.
 - Completion, hover documentation, go-to-definition, document symbols and formatting.
+- Signature help, prepare rename, rename and Find All References. Scope-aware rename and reference support is evolving; cross-file binding is not yet complete.
 
 ## Requirements
 
@@ -28,4 +29,4 @@ From this directory run `npm install` and `npm run compile`. Press F5 in VS Code
 
 ## Current limitations
 
-The language server uses the ASHZ repository Python implementation. Formatting intentionally returns no edits for files containing comments because comment-preserving formatting is not implemented. Navigation is limited to declarations understood by the current language server; cross-file navigation and rename are not available.
+The language server uses the ASHZ repository Python implementation. Formatting conservatively leaves documents unchanged when comment placement cannot be safely preserved. Cross-file symbol binding and workspace-wide reference discovery are incomplete. The extension has not yet been published to the VS Code Marketplace.
