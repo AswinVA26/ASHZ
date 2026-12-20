@@ -4,6 +4,7 @@ from .errors import RuntimeAshError
 import time
 import json
 import math
+import re
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlsplit, parse_qs
@@ -192,7 +193,7 @@ class Interpreter:
                     for key, value in headers.items():
                         name = str(key)
                         text_value = str(value)
-                        if (not name or any(ch in name for ch in "\r\n:")
+                        if (not re.fullmatch(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+", name)
                                 or any(ch in text_value for ch in "\r\n")
                                 or name.lower() in ("content-length", "transfer-encoding", "connection")):
                             raise RuntimeAshError("Invalid or reserved HTTP response header.")
