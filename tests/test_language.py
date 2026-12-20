@@ -480,7 +480,13 @@ show number("42");
                     b"POST / HTTP/1.1\r\nHost: localhost\r\n"
                     b"Content-Length: -1\r\nConnection: close\r\n\r\n"
                 )
-                result = client.recv(4096)
+                chunks = []
+                while True:
+                    chunk = client.recv(4096)
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                result = b"".join(chunks)
             self.assertIn(b"400 Bad Request", result)
             self.assertIn(b"Invalid Content-Length", result)
 
