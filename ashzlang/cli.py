@@ -77,9 +77,9 @@ def main() -> int:
                 args.file.write_text(formatted, encoding="utf-8")
                 print(f"ASHZ formatted: {args.file}")
         elif args.command == "disassemble":
-            print(disassemble(BytecodeCompiler().compile(program)))
+            print(disassemble(BytecodeCompiler().compile(program, module_dir=args.file.resolve().parent)))
         elif args.engine == "vm":
-            BytecodeVM().run(BytecodeCompiler().compile(program))
+            BytecodeVM().run(BytecodeCompiler().compile(program, module_dir=args.file.resolve().parent))
         else:
             Interpreter(module_dir=args.file.resolve().parent).interpret(program)
         return 0
