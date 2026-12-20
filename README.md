@@ -11,6 +11,9 @@
 ## Run
 ```powershell
 python ashz.py run examples/hello.ashz
+python ashz.py check examples/hello.ashz
+python ashz.py format examples/hello.ashz
+python ashz.py format --check examples/hello.ashz
 python ashz.py run examples/basics.ashz
 python ashz.py run examples/control_flow.ashz
 python ashz.py run examples/functions.ashz
@@ -42,6 +45,7 @@ show profile["language"] + " total: " + total(scores);
 - Arithmetic, comparison, equality and short-circuit logical operators
 - `show`, `if`/`else`, `while` and `for (item in collection)`
 - Lexer and parser diagnostics with line/column locations and source-line caret pointers
+- Canonical AST-based source formatter with idempotence and a non-mutating `format --check` mode (currently refuses files containing `//` comments to avoid losing them)
 - Named functions, parameters, returns, closures and recursion
 - Mutable arrays, maps, indexing and indexed assignment
 - Built-ins: `len`, `type`, `str`, `number`, `clock`, `keys`, `values`, `has`, `push`, `pop`, `contains`, `upper`, `lower`, `trim`, `split`, `join`, `replace`, `starts_with`, `ends_with`, `abs`, `round`, `min`, `max`, `sqrt`, `json_parse`, `json_stringify`
