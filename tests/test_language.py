@@ -148,6 +148,39 @@ show result;
             with self.assertRaises(TypeCheckError):
                 TypeChecker().check(program)
 
+    def test_static_type_checker_infers_homogeneous_array_elements(self):
+        source = """
+let scores = [10, 20, 30];
+let first: number = scores[0];
+for (score in scores) {
+    let doubled: number = score * 2;
+}
+"""
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        self.assertTrue(TypeChecker().check(program))
+
+    def test_static_type_checker_rejects_wrong_array_element_assignment(self):
+        source = 'let scores = [10, 20]; scores[0] = "high";'
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        with self.assertRaisesRegex(TypeCheckError, "array element of type number"):
+            TypeChecker().check(program)
+
+    def test_static_type_checker_rejects_incompatible_array_reassignment(self):
+        source = 'let scores = [10, 20]; scores = ["high", "low"];'
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        with self.assertRaises(TypeCheckError):
+            TypeChecker().check(program)
+
+    def test_static_type_checker_uses_any_for_mixed_array_elements(self):
+        source = 'let values = [10, "mixed", true]; let item: any = values[0];'
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        self.assertTrue(TypeChecker().check(program))
+
+    def test_static_type_checker_infers_array_concatenation(self):
+        source = 'let values = [1, 2] + [3, 4]; let item: number = values[0];'
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        self.assertTrue(TypeChecker().check(program))
+
     def test_static_type_checker_rejects_missing_return_path(self):
         source = 'fun score(active: boolean): number { if (active) { return 10; } }'
         program = Parser(Lexer(source).scan_tokens()).parse()
