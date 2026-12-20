@@ -3,6 +3,7 @@ import json
 import sys
 from pathlib import Path
 from urllib.parse import unquote, urlparse
+from urllib.request import url2pathname
 
 from .tokens import TokenType
 
@@ -196,10 +197,7 @@ class ASHZLanguageServer:
         parsed = urlparse(uri)
         if parsed.scheme != "file":
             return None
-        path = Path(unquote(parsed.path))
-        if sys.platform == "win32" and len(str(path)) > 2 and str(path)[0] == "/" and str(path)[2] == ":":
-            path = Path(str(path)[1:])
-        return path
+        return Path(url2pathname(unquote(parsed.path)))
 
     def _imported_documents(self, uri, source):
         """Load direct relative imports, constrained to the opened workspace."""
@@ -437,7 +435,8 @@ class ASHZLanguageServer:
         params = message.get("params") or {}
         request_id = message.get("id")
         if method == "initialize":
-            root_uri = params.get("rootUri") or params.get("workspaceFolders", [{}])[0].get("uri") if params.get("workspaceFolders") else params.get("rootUri")
+            folders = params.get("workspaceFolders") or []
+            root_uri = params.get("rootUri") or (folders[0].get("uri") if folders else None)
             if root_uri:
                 root_path = self._uri_to_path(root_uri)
                 if root_path is not None:
