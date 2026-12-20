@@ -13,7 +13,7 @@
 - [x] v0.10: VM runtime type annotations, typed function signatures, disassembler and reproducible benchmark harness.
 - [x] v0.11: VM module loading with nested relative imports, one-time caching, cycle detection and project-root path protections.
 - [ ] v0.6: package manager, lockfile, standard library and cross-platform installer.
-- [ ] v0.13: CLI developer tooling, syntax checking, formatter, improved diagnostics and editor integration. The initial `ashz check` command is implemented.
+- [ ] v0.13: CLI developer tooling, syntax checking, formatter, improved diagnostics and editor integration. The `ashz check` command and source-aware line/column diagnostics are implemented; formatter and editor integration remain.
 - [ ] v1.0: stable specification, compatibility guarantees, security review and release process.
 
 ## Performance strategy
