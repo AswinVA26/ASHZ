@@ -112,59 +112,105 @@ class Interpreter:
         self.environment.define("sqrt",NativeFunction("sqrt",1,self._sqrt))
 
     def _serve(self, port, handler):
-        """Start a single-process development HTTP server."""
+        """Start a bounded single-process development HTTP server."""
         if not self._is_number(port) or int(port) != port or not 1 <= port <= 65535:
             raise RuntimeAshError("serve() expects a valid TCP port between 1 and 65535.")
         if not isinstance(handler, UserFunction):
             raise RuntimeAshError("serve() expects an ASHZ function as its request handler.")
 
+        max_body_bytes = 1024 * 1024
+        request_timeout = 10
         interpreter = self
 
         class RequestHandler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def _send_error_response(self, status, message):
+                payload = message.encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(payload)))
+                self.send_header("Connection", "close")
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(payload)
+                self.close_connection = True
+
             def _handle(self):
-                parsed = urlsplit(self.path)
-                length = int(self.headers.get("Content-Length", "0") or 0)
-                raw_body = self.rfile.read(length).decode("utf-8", errors="replace") if length else ""
-                request = {
-                    "method": self.command,
-                    "path": parsed.path or "/",
-                    "query": {key: values[0] if len(values) == 1 else values
-                              for key, values in parse_qs(parsed.query, keep_blank_values=True).items()},
-                    "headers": {key.lower(): value for key, value in self.headers.items()},
-                    "body": raw_body,
-                }
                 try:
+                    if self.headers.get("Transfer-Encoding") is not None:
+                        self._send_error_response(501, "Transfer-Encoding is not supported.")
+                        return
+                    lengths = self.headers.get_all("Content-Length", [])
+                    if len(lengths) > 1:
+                        self._send_error_response(400, "Multiple Content-Length headers are not allowed.")
+                        return
+                    raw_length = lengths[0].strip() if lengths else "0"
+                    if not raw_length.isascii() or not raw_length.isdigit():
+                        self._send_error_response(400, "Invalid Content-Length header.")
+                        return
+                    length = int(raw_length)
+                    if length > max_body_bytes:
+                        self._send_error_response(413, "Request body exceeds the 1 MiB limit.")
+                        return
+                    raw_body = self.rfile.read(length) if length else b""
+                    if len(raw_body) != length:
+                        self._send_error_response(400, "Incomplete request body.")
+                        return
+                    try:
+                        body_text = raw_body.decode("utf-8")
+                    except UnicodeDecodeError:
+                        self._send_error_response(400, "Request body must be valid UTF-8.")
+                        return
+
+                    parsed = urlsplit(self.path)
+                    request = {
+                        "method": self.command,
+                        "path": parsed.path or "/",
+                        "query": {key: values[0] if len(values) == 1 else values
+                                  for key, values in parse_qs(parsed.query, keep_blank_values=True).items()},
+                        "headers": {key.lower(): value for key, value in self.headers.items()},
+                        "body": body_text,
+                    }
                     response = handler.call(interpreter, [request])
                     if not isinstance(response, dict):
                         raise RuntimeAshError("HTTP handler must return a response map.")
                     status = response.get("status", 200)
                     body = response.get("body", "")
                     headers = response.get("headers", {})
-                    if not isinstance(status, int) or not 100 <= status <= 599:
+                    if isinstance(status, bool) or not isinstance(status, int) or not 100 <= status <= 599:
                         raise RuntimeAshError("HTTP response status must be an integer from 100 to 599.")
                     if not isinstance(headers, dict):
                         raise RuntimeAshError("HTTP response headers must be a map.")
+                    safe_headers = {}
+                    for key, value in headers.items():
+                        name = str(key)
+                        text_value = str(value)
+                        if (not name or any(ch in name for ch in "\r\n:")
+                                or any(ch in text_value for ch in "\r\n")
+                                or name.lower() in ("content-length", "transfer-encoding", "connection")):
+                            raise RuntimeAshError("Invalid or reserved HTTP response header.")
+                        safe_headers[name] = text_value
                     if isinstance(body, (dict, list)):
-                        body = json.dumps(body, ensure_ascii=False)
-                        headers.setdefault("Content-Type", "application/json; charset=utf-8")
+                        body = json.dumps(body, ensure_ascii=False, allow_nan=False)
+                        safe_headers.setdefault("Content-Type", "application/json; charset=utf-8")
                     else:
                         body = interpreter._stringify(body)
-                        headers.setdefault("Content-Type", "text/plain; charset=utf-8")
+                        safe_headers.setdefault("Content-Type", "text/plain; charset=utf-8")
                     payload = body.encode("utf-8")
                     self.send_response(status)
-                    for key, value in headers.items():
-                        self.send_header(str(key), str(value))
+                    for key, value in safe_headers.items():
+                        self.send_header(key, value)
                     self.send_header("Content-Length", str(len(payload)))
+                    self.send_header("Connection", "close")
                     self.end_headers()
                     if self.command != "HEAD":
                         self.wfile.write(payload)
-                except Exception as exc:
-                    payload = ("ASHZ server error: " + str(exc)).encode("utf-8")
-                    self.send_response(500)
-                    self.send_header("Content-Type", "text/plain; charset=utf-8")
-                    self.send_header("Content-Length", str(len(payload)))
-                    self.end_headers()
-                    self.wfile.write(payload)
+                    self.close_connection = True
+                except (OSError, TimeoutError):
+                    self.close_connection = True
+                except Exception:
+                    self._send_error_response(500, "ASHZ server error.")
 
             do_GET = _handle
             do_POST = _handle
@@ -177,9 +223,16 @@ class Interpreter:
             def log_message(self, format, *args):
                 print("[ASHZ HTTP]", format % args)
 
+        class BoundedHTTPServer(HTTPServer):
+            def get_request(self):
+                connection, address = super().get_request()
+                connection.settimeout(request_timeout)
+                return connection, address
+
         print(f"ASHZ development server listening on http://127.0.0.1:{int(port)}")
+        print(f"ASHZ limits: request body <= {max_body_bytes} bytes; socket timeout {request_timeout}s")
         try:
-            HTTPServer(("127.0.0.1", int(port)), RequestHandler).serve_forever()
+            BoundedHTTPServer(("127.0.0.1", int(port)), RequestHandler).serve_forever()
         except OSError as exc:
             raise RuntimeAshError(f"Could not start HTTP server: {exc}")
 
