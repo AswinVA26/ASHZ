@@ -385,6 +385,36 @@ show score(true);
             data["dependencies"] = {}
             manifest.write_text(json.dumps(data), encoding="utf-8")
 
+    def test_package_manager_rejects_out_of_sync_lockfile(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "project"
+            init_project(root)
+            lockfile = root / "ashz.lock"
+            lock = json.loads(lockfile.read_text(encoding="utf-8"))
+            lock["dependencies"]["stale"] = {
+                "type": "path", "path": "packages/stale"
+            }
+            lockfile.write_text(json.dumps(lock), encoding="utf-8")
+            with self.assertRaisesRegex(PackageError, "out of sync"):
+                list_packages(root)
+            with self.assertRaisesRegex(PackageError, "out of sync"):
+                remove_package(root, "missing")
+
+    def test_package_manager_rejects_malformed_lockfile(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "project"
+            init_project(root)
+            (root / "ashz.lock").write_text('{"lockfile_version": 2}', encoding="utf-8")
+            with self.assertRaisesRegex(PackageError, "lockfile_version 1"):
+                list_packages(root)
+
+    def test_package_manager_accepts_missing_legacy_lockfile(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "project"
+            init_project(root)
+            (root / "ashz.lock").unlink()
+            self.assertEqual(list_packages(root), {})
+
     def test_local_package_rejects_invalid_or_incomplete_source(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "app"
