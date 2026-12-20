@@ -114,7 +114,7 @@ class LanguageServerTests(unittest.TestCase):
         self.assertEqual(response["result"]["capabilities"]["signatureHelpProvider"]["triggerCharacters"], ["(", ","])
 
     def test_signature_help_for_builtin_tracks_active_parameter(self):
-        result = ASHZLanguageServer._signature_help("show push(items, 42);", {"line": 0, "character": 15})
+        result = ASHZLanguageServer._signature_help("show push(items, 42);", {"line": 0, "character": 18})
         self.assertEqual(result["signatures"][0]["label"], "push(array, value)")
         self.assertEqual(result["activeParameter"], 1)
 
