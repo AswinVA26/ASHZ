@@ -83,12 +83,21 @@ def list_packages(root):
 
 
 def remove_package(root, name):
+    if not isinstance(name, str) or not PACKAGE_NAME.fullmatch(name):
+        raise PackageError("Invalid package name. Use 1-64 letters, digits, '_' or '-' and start with a letter.")
     root = Path(root).resolve()
     data = _read_manifest(root)
     if name not in data["dependencies"]:
         raise PackageError(f"Package '{name}' is not listed in {MANIFEST}.")
-    package_path = root / "packages" / name
+    packages_root = (root / "packages").resolve()
+    package_path = (packages_root / name).resolve()
+    try:
+        package_path.relative_to(packages_root)
+    except ValueError:
+        raise PackageError("Package path escapes the packages directory.")
     if package_path.exists():
+        if not package_path.is_dir():
+            raise PackageError(f"Installed package path is not a directory: {package_path}")
         shutil.rmtree(package_path)
     del data["dependencies"][name]
     _write_json(root / MANIFEST, data)
