@@ -82,6 +82,12 @@ class TypeChecker:
                 self._define(param.lexeme, signature[0][index])
             self.return_types.append(signature[1])
             self._statements(node.body)
+            if signature[1] not in (ANY, "nil") and not self._always_returns(node.body):
+                self._error(
+                    f"Function '{node.name.lexeme}' declares return type {signature[1]} "
+                    "but does not return a value on every path.",
+                    node.name,
+                )
             self.return_types.pop()
             self.scopes.pop()
             return
@@ -124,6 +130,38 @@ class TypeChecker:
             self._statement(node.body)
             self.scopes.pop()
             return
+
+    @staticmethod
+    def _always_returns(statements):
+        """Return whether a statement sequence guarantees a return."""
+        for statement in statements:
+            if isinstance(statement, Return):
+                return True
+            if isinstance(statement, Block):
+                if TypeChecker._always_returns(statement.statements):
+                    return True
+            if isinstance(statement, If):
+                if (
+                    statement.else_branch is not None
+                    and TypeChecker._statement_always_returns(statement.then_branch)
+                    and TypeChecker._statement_always_returns(statement.else_branch)
+                ):
+                    return True
+        return False
+
+    @staticmethod
+    def _statement_always_returns(statement):
+        if isinstance(statement, Return):
+            return True
+        if isinstance(statement, Block):
+            return TypeChecker._always_returns(statement.statements)
+        if isinstance(statement, If):
+            return (
+                statement.else_branch is not None
+                and TypeChecker._statement_always_returns(statement.then_branch)
+                and TypeChecker._statement_always_returns(statement.else_branch)
+            )
+        return False
 
     @staticmethod
     def _compatible(actual, expected):
