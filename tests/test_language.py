@@ -18,6 +18,7 @@ from ashzlang.bytecode import BytecodeCompiler, BytecodeVM
 from ashzlang.errors import RuntimeAshError
 from ashzlang.cli import main as cli_main
 from ashzlang.formatter import Formatter, FormatError
+from ashzlang.type_checker import TypeChecker, TypeCheckError
 
 
 def execute(source):
@@ -124,6 +125,48 @@ class LanguageTests(unittest.TestCase):
                 with redirect_stderr(errors):
                     self.assertEqual(cli_main(), 1)
             self.assertIn("ASHZ error:", errors.getvalue())
+
+    def test_static_type_checker_accepts_typed_program(self):
+        source = """
+let score: number = 10;
+fun double(value: number): number {
+    return value * 2;
+}
+let result: number = double(score);
+show result;
+"""
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        self.assertTrue(TypeChecker().check(program))
+
+    def test_static_type_checker_rejects_wrong_initializer_and_assignment(self):
+        for source in [
+            'let score: number = "high";',
+            'let score: number = 10; score = "high";',
+        ]:
+            program = Parser(Lexer(source).scan_tokens()).parse()
+            with self.assertRaises(TypeCheckError):
+                TypeChecker().check(program)
+
+    def test_static_type_checker_rejects_wrong_function_argument_and_return(self):
+        bad_argument = 'fun greet(name: string): string { return name; } greet(42);'
+        program = Parser(Lexer(bad_argument).scan_tokens()).parse()
+        with self.assertRaises(TypeCheckError):
+            TypeChecker().check(program)
+        bad_return = 'fun score(): number { return "ten"; }'
+        program = Parser(Lexer(bad_return).scan_tokens()).parse()
+        with self.assertRaises(TypeCheckError):
+            TypeChecker().check(program)
+
+    def test_cli_check_reports_static_type_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "wrong-type.ashz"
+            source.write_text('let score: number = "high";', encoding="utf-8")
+            errors = io.StringIO()
+            with patch.object(sys, "argv", ["ashz", "check", str(source)]):
+                with redirect_stderr(errors):
+                    self.assertEqual(cli_main(), 1)
+            self.assertIn("declared number but initialized with string", errors.getvalue())
+            self.assertIn(f"{source}:1:", errors.getvalue())
 
     def test_keyword_lexemes_keep_first_character(self):
         tokens = Lexer("return true false type").scan_tokens()
