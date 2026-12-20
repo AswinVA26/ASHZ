@@ -364,6 +364,27 @@ show score(true);
                 remove_package(root, "../keep.txt")
             self.assertEqual(outside.read_text(encoding="utf-8"), "do not delete")
 
+    def test_package_manifest_rejects_unsafe_dependency_entries(self):
+        invalid_dependencies = [
+            {"../outside": {"type": "path", "path": "../outside"}},
+            {"math-kit": {"type": "git", "path": "packages/math-kit"}},
+            {"math-kit": {"type": "path", "path": "../outside"}},
+            {"math-kit": "packages/math-kit"},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "project"
+            init_project(root)
+            manifest = root / "ashz.json"
+            for dependencies in invalid_dependencies:
+                data = json.loads(manifest.read_text(encoding="utf-8"))
+                data["dependencies"] = dependencies
+                manifest.write_text(json.dumps(data), encoding="utf-8")
+                with self.assertRaises(PackageError):
+                    list_packages(root)
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data["dependencies"] = {}
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+
     def test_local_package_rejects_invalid_or_incomplete_source(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "app"
