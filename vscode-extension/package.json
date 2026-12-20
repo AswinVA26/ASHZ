@@ -1,0 +1,90 @@
+{
+  "name": "ashz-language-support",
+  "displayName": "ASHZ Language Support",
+  "description": "Syntax highlighting and Language Server Protocol support for the ASHZ programming language.",
+  "version": "0.1.0",
+  "publisher": "ashz",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "keywords": [
+    "ashz",
+    "language",
+    "programming"
+  ],
+  "activationEvents": [
+    "onLanguage:ashz"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "ashz",
+        "aliases": [
+          "ASHZ",
+          "ashz"
+        ],
+        "extensions": [
+          ".ashz"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "ashz",
+        "scopeName": "source.ashz",
+        "path": "./syntaxes/ashz.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "ashz",
+        "path": "./snippets/ashz.json"
+      }
+    ],
+    "configuration": {
+      "title": "ASHZ",
+      "properties": {
+        "ashz.server.command": {
+          "type": "string",
+          "default": "python",
+          "description": "Python executable used to start the ASHZ language server."
+        },
+        "ashz.server.scriptPath": {
+          "type": "string",
+          "default": "${workspaceFolder}/ashz.py",
+          "description": "Path to the ASHZ ashz.py entry point."
+        },
+        "ashz.server.trace": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Language client protocol trace level."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "npm run compile"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.7",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.4.5"
+  }
+}
