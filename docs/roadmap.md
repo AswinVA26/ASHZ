@@ -5,7 +5,7 @@
 - [x] v0.3 prototype: arrays, maps, indexing, for-in loops, basic built-ins and expanded tests.
 - [ ] v0.3 follow-up: polished diagnostics, formatter, escape sequences, robust map-key validation and standard library modules.
 - [x] v0.4 web foundation (experimental): localhost HTTP server, request/response maps, JSON response encoding and a runnable web example.
-- [ ] v0.12: HTTP server hardening with request-size limits, malformed-length handling, request timeouts, safer response validation and regression tests.
+- [x] v0.12: HTTP server hardening with request-size limits, malformed-length handling, request timeouts, safer response validation and regression tests (verified on Python 3.10–3.13).
 - [ ] v0.4: static type annotations, type checker, generics design and module system.
 - [x] v0.7: initial bytecode instruction set, compiler and experimental stack VM.
 - [x] v0.8: VM control flow, lexical scopes, arrays, maps, indexing and for-in iteration.
@@ -13,7 +13,7 @@
 - [x] v0.10: VM runtime type annotations, typed function signatures, disassembler and reproducible benchmark harness.
 - [x] v0.11: VM module loading with nested relative imports, one-time caching, cycle detection and project-root path protections.
 - [ ] v0.6: package manager, lockfile, standard library and cross-platform installer.
-- [ ] v0.7: language server, VS Code extension, debugger and documentation tooling.
+- [ ] v0.13: CLI developer tooling, syntax checking, formatter, improved diagnostics and editor integration. The initial `ashz check` command is implemented.
 - [ ] v1.0: stable specification, compatibility guarantees, security review and release process.
 
 ## Performance strategy
