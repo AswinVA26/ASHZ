@@ -32,6 +32,7 @@ class TypeChecker:
         self.scopes = [{}]
         self.functions = {}
         self.return_types = []
+        self.inferred_returns = []
 
     def check(self, statements):
         # Register top-level function signatures first, enabling forward calls.
@@ -81,7 +82,14 @@ class TypeChecker:
             for index, param in enumerate(node.params):
                 self._define(param.lexeme, signature[0][index])
             self.return_types.append(signature[1])
+            self.inferred_returns.append([])
             self._statements(node.body)
+            observed_returns = self.inferred_returns.pop()
+            if signature[1] == ANY and observed_returns:
+                inferred = observed_returns[0]
+                if any(item != inferred for item in observed_returns[1:]):
+                    inferred = ANY
+                self.functions[node.name.lexeme] = (signature[0], inferred)
             if signature[1] not in (ANY, "nil") and not self._always_returns(node.body):
                 self._error(
                     f"Function '{node.name.lexeme}' declares return type {signature[1]} "
@@ -102,6 +110,8 @@ class TypeChecker:
             if not self.return_types:
                 self._error("Return statement is only valid inside a function.", node.keyword)
             expected = self.return_types[-1]
+            if self.inferred_returns:
+                self.inferred_returns[-1].append(actual)
             if expected != ANY and not self._compatible(actual, expected):
                 self._error(f"Function return type is {expected}, but returned value is {actual}.", node.keyword)
             return
