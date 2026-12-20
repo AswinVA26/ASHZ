@@ -28,6 +28,35 @@ def execute(source):
 
 
 class LanguageTests(unittest.TestCase):
+    def test_lexer_tracks_columns_across_lines(self):
+        tokens = Lexer("let value = 1;\\n  show value;").scan_tokens()
+        show_token = next(token for token in tokens if token.lexeme == "show")
+        self.assertEqual((show_token.line, show_token.column), (2, 3))
+
+    def test_lexer_error_includes_line_and_column(self):
+        from ashzlang.errors import LexError
+        with self.assertRaises(LexError) as caught:
+            Lexer("let value = 1;\\n  show @;").scan_tokens()
+        self.assertEqual((caught.exception.line, caught.exception.column), (2, 8))
+
+    def test_parser_error_includes_line_and_column(self):
+        from ashzlang.errors import ParseError
+        with self.assertRaises(ParseError) as caught:
+            Parser(Lexer("let = 1;").scan_tokens()).parse()
+        self.assertEqual((caught.exception.line, caught.exception.column), (1, 5))
+
+    def test_cli_check_prints_source_caret_for_syntax_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "invalid.ashz"
+            source.write_text("let = 1;", encoding="utf-8")
+            errors = io.StringIO()
+            with patch.object(sys, "argv", ["ashz", "check", str(source)]):
+                with redirect_stderr(errors):
+                    self.assertEqual(cli_main(), 1)
+            self.assertIn(f"{source}:1:5", errors.getvalue())
+            self.assertIn("1 | let = 1;", errors.getvalue())
+            self.assertIn("^", errors.getvalue())
+
     def test_root_script_exposes_check_command(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "valid.ashz"
