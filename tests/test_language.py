@@ -217,6 +217,37 @@ for (key in profile) {
             with self.assertRaises(TypeCheckError):
                 TypeChecker().check(program)
 
+    def test_static_type_checker_infers_unannotated_function_return_type(self):
+        source = """
+fun get_score() {
+    return 42;
+}
+let score: number = get_score();
+"""
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        self.assertTrue(TypeChecker().check(program))
+
+    def test_static_type_checker_rejects_inferred_return_type_mismatch(self):
+        source = """
+fun get_score() {
+    return 42;
+}
+let score: string = get_score();
+"""
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        with self.assertRaisesRegex(TypeCheckError, "initialized with number"):
+            TypeChecker().check(program)
+
+    def test_static_type_checker_keeps_mixed_function_returns_dynamic(self):
+        source = """
+fun choose(flag: boolean) {
+    if (flag) { return 42; } else { return "unknown"; }
+}
+let result: any = choose(true);
+"""
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        self.assertTrue(TypeChecker().check(program))
+
     def test_static_type_checker_rejects_missing_return_path(self):
         source = 'fun score(active: boolean): number { if (active) { return 10; } }'
         program = Parser(Lexer(source).scan_tokens()).parse()
