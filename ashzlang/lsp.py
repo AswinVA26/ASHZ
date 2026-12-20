@@ -206,6 +206,58 @@ class ASHZLanguageServer:
             "end": {"line": target["line"], "character": target["character"] + len(word)},
         }}
 
+    def _rename(self, uri, source, position, new_name):
+        """Rename matching identifier tokens in the current document.
+
+        Token-based matching avoids changing text inside strings and comments.
+        Scope-aware shadowing and cross-file edits are intentionally deferred.
+        """
+        import re
+        if not isinstance(new_name, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", new_name):
+            return None
+        word = self._word_at(source, position)
+        if not word:
+            return None
+        try:
+            tokens = Lexer(source).scan_tokens()
+        except ASHZError:
+            return None
+        edits = []
+        for token in tokens:
+            if token.type == TokenType.IDENTIFIER and token.lexeme == word:
+                line = token.line - 1
+                start = token.column - 1
+                edits.append({
+                    "range": {
+                        "start": {"line": line, "character": start},
+                        "end": {"line": line, "character": start + len(word)},
+                    },
+                    "newText": new_name,
+                })
+        if not edits:
+            return None
+        return {"changes": {uri: edits}}
+
+    @staticmethod
+    def _prepare_rename(source, position):
+        word = ASHZLanguageServer._word_at(source, position)
+        if not word:
+            return None
+        lines = source.splitlines()
+        line = position.get("line", -1)
+        character = position.get("character", -1)
+        if line < 0 or line >= len(lines):
+            return None
+        start = character
+        end = character
+        while start > 0 and (lines[line][start - 1].isalnum() or lines[line][start - 1] == "_"):
+            start -= 1
+        while end < len(lines[line]) and (lines[line][end].isalnum() or lines[line][end] == "_"):
+            end += 1
+        return {"range": {"start": {"line": line, "character": start},
+                          "end": {"line": line, "character": end}},
+                "placeholder": word}
+
     def _document_symbols(self, source):
         symbols = []
         for item in self._declarations(source):
@@ -232,7 +284,7 @@ class ASHZLanguageServer:
                     "hoverProvider": True,
                     "definitionProvider": True,
                     "documentSymbolProvider": True,
-                    "documentFormattingProvider": True,
+                    "documentFormattingProvider": True,\n                    "renameProvider": {"prepareProvider": True},
                 },
                 "serverInfo": {"name": "ASHZ Language Server", "version": "0.17.0"},
             }
@@ -287,6 +339,17 @@ class ASHZLanguageServer:
         elif method == "textDocument/documentSymbol":
             uri = params.get("textDocument", {}).get("uri")
             result = self._document_symbols(self.documents.get(uri, ""))
+            self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
+        elif method == "textDocument/prepareRename":
+            uri = params.get("textDocument", {}).get("uri")
+            source = self.documents.get(uri, "")
+            result = self._prepare_rename(source, params.get("position", {}))
+            self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
+        elif method == "textDocument/rename":
+            uri = params.get("textDocument", {}).get("uri")
+            source = self.documents.get(uri, "")
+            result = self._rename(uri, source, params.get("position", {}),
+                                  params.get("newName", ""))
             self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
         elif method == "textDocument/formatting":
             uri = params.get("textDocument", {}).get("uri")
