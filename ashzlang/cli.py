@@ -15,13 +15,17 @@ def main() -> int:
     run = commands.add_parser("run", help="Run an ASHZ source file")
     run.add_argument("file", type=Path)
     run.add_argument("--engine", choices=("interpreter", "vm"), default="interpreter", help="Execution engine")
+    check = commands.add_parser("check", help="Check an ASHZ file for lexical and syntax errors without running it")
+    check.add_argument("file", type=Path)
     listing = commands.add_parser("disassemble", help="Compile and display bytecode for an ASHZ file")
     listing.add_argument("file", type=Path)
     args = parser.parse_args()
     try:
         source = args.file.read_text(encoding="utf-8")
         program = Parser(Lexer(source).scan_tokens()).parse()
-        if args.command == "disassemble":
+        if args.command == "check":
+            print(f"ASHZ check passed: {args.file}")
+        elif args.command == "disassemble":
             print(disassemble(BytecodeCompiler().compile(program)))
         elif args.engine == "vm":
             BytecodeVM().run(BytecodeCompiler().compile(program))
