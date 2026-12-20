@@ -74,7 +74,7 @@ class Lexer:
                     raise LexError(f"Unterminated escape sequence at line {self.line}, column {self.column}.", self.line, self.column)
                 escaped = self._advance()
                 if escaped not in escapes:
-                    raise LexError(f"Unknown escape sequence '\\{escaped}' at line {self.line}")
+                    raise LexError(f"Unknown escape sequence '\\{escaped}' at line {self.line}, column {self.column - 1}.", self.line, self.column - 1)
                 chars.append(escapes[escaped])
             else:
                 chars.append(self._advance())
