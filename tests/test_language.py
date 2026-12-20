@@ -611,7 +611,7 @@ show number("42");
                 sys, "argv", ["ashz", "run", str(source), "--engine", "vm"]
             ), redirect_stdout(output):
                 self.assertEqual(cli_main(), 0)
-            self.assertEqual(output.getvalue(), "42\\n")
+            self.assertEqual(output.getvalue(), "42\n")
 
     def test_cli_vm_disassemble_resolves_imports_relative_to_source_file(self):
         with tempfile.TemporaryDirectory() as directory:
