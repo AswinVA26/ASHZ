@@ -292,5 +292,7 @@ class LanguageServerTests(unittest.TestCase):
                              [(root / "a.ashz").as_uri(), (root / "b.ashz").as_uri()])
             self.assertIn("buffer_value", imported[0][1])
             self.assertNotIn("disk_value", imported[0][1])
-\n\nif __name__ == "__main__":
+
+
+if __name__ == "__main__":
     unittest.main()
