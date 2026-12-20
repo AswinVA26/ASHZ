@@ -148,6 +148,22 @@ class LanguageServerTests(unittest.TestCase):
         self.assertEqual(notification["params"]["uri"], "file:///demo.ashz")
         self.assertTrue(notification["params"]["diagnostics"])
 
+    def test_references_lists_identifier_occurrences_and_can_exclude_declaration(self):
+        server, output = self.make_server()
+        uri = "file:///demo.ashz"
+        server.documents[uri] = 'let total = 4; show total; show "total"; // total'
+        result = server._references(server.documents[uri], {"line": 0, "character": 5})
+        self.assertEqual(len(result), 2)
+        self.assertEqual(result[0]["range"]["start"], {"line": 0, "character": 4})
+        without_declaration = server._references(
+            server.documents[uri], {"line": 0, "character": 5}, False)
+        self.assertEqual(len(without_declaration), 1)
+
+    def test_initialize_advertises_references(self):
+        server, output = self.make_server()
+        server._handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+        response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+        self.assertTrue(response["result"]["capabilities"]["referencesProvider"])
     def test_initialize_advertises_prepare_rename(self):
         server, output = self.make_server()
         server._handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
