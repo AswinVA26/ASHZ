@@ -2,7 +2,7 @@
 
 **ASHZ** is an experimental general-purpose programming language with its own syntax, lexer, recursive-descent parser, AST, interpreter, experimental bytecode VM and editor tooling through the Language Server Protocol (LSP). Python bootstraps the current implementation; Python is not the language users write.
 
-> Current milestone: v0.13 developer tooling (in progress); v0.12 HTTP server hardening is complete. The runtime is a Python tree-walking interpreter, not yet a native compiler or production-ready language.
+> Current milestone: editor tooling is expanding; the initial LSP and VS Code extension scaffold are available. The runtime remains experimental. The runtime is a Python tree-walking interpreter, not yet a native compiler or production-ready language.
 
 ## Requirements
 - Python 3.10+
@@ -56,7 +56,13 @@ show profile["language"] + " total: " + total(scores);
 - Single-line `//` comments
 - Experimental localhost HTTP server with request maps, response maps, JSON responses, a 1 MiB request-body limit, malformed-length rejection and 10-second socket timeouts (`serve`)
 
-## Editor integration (initial LSP)\n\nASHZ includes a dependency-free stdio Language Server Protocol server with document diagnostics, keyword and built-in completion, hover documentation, local go-to-definition, document symbols and document formatting. Start it with:\n\n```powershell\npython ashz.py lsp\n```\n\nConfigure your editor's language-client extension to launch this command in the repository environment. LSP document formatting uses the canonical AST formatter and honors the editor indentation options. Files containing `//` comments are left unchanged because comment-preserving formatting is not implemented yet. A ready-to-install VS Code extension, cross-file navigation and rename are not included yet.\n\n## CLI commands\n
+## Editor integration
+
+ASHZ includes a stdio Language Server Protocol server with document diagnostics, keyword and built-in completion, hover documentation, local go-to-definition, document symbols and document formatting. Start it manually with `python ashz.py lsp`.
+
+An initial Visual Studio Code extension is available in [`vscode-extension/`](vscode-extension/README.md). It adds `.ashz` recognition, syntax highlighting, snippets, editor bracket/indent support and an LSP client. Open the ASHZ repository folder in VS Code, build the extension from that directory with `npm install` and `npm run compile`, then press F5 to launch an Extension Development Host. Python 3.10+ is required to run the language server. The formatter leaves files containing `//` comments unchanged until comment-preserving formatting is implemented.
+
+## CLI commands\n
 Check a source file for lexical, syntax and supported static type errors without executing it:
 
 ```powershell
