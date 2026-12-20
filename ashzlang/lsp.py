@@ -290,6 +290,35 @@ class ASHZLanguageServer:
             return None
         return {"changes": {uri: edits}}
 
+    def _references(self, source, position, include_declaration=True):
+        """Find identifier occurrences in the current document.
+
+        Token matching excludes comments and string contents. Scope-aware
+        binding resolution and cross-file indexing remain future work.
+        """
+        word = self._word_at(source, position)
+        if not word:
+            return []
+        try:
+            tokens = Lexer(source).scan_tokens()
+        except ASHZError:
+            return []
+        declaration_positions = {
+            (item["line"], item["character"])
+            for item in self._declarations(source) if item["name"] == word
+        }
+        references = []
+        for token in tokens:
+            if token.type != TokenType.IDENTIFIER or token.lexeme != word:
+                continue
+            line, character = token.line - 1, token.column - 1
+            if not include_declaration and (line, character) in declaration_positions:
+                continue
+            references.append({"uri": None, "range": {
+                "start": {"line": line, "character": character},
+                "end": {"line": line, "character": character + len(word)},
+            }})
+        return references
     @staticmethod
     def _signature_help(source, position):
         """Return signature help for a built-in or user-defined function call."""
@@ -449,6 +478,7 @@ class ASHZLanguageServer:
                     "definitionProvider": True,
                     "documentSymbolProvider": True,
                     "documentFormattingProvider": True,
+                    "referencesProvider": True,
                     "renameProvider": {"prepareProvider": True},
                     "signatureHelpProvider": {"triggerCharacters": ["(", ","]},
                 },
@@ -521,6 +551,14 @@ class ASHZLanguageServer:
             source = self.documents.get(uri, "")
             result = self._rename(uri, source, params.get("position", {}),
                                   params.get("newName", ""))
+            self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
+        elif method == "textDocument/references":
+            uri = params.get("textDocument", {}).get("uri")
+            source = self.documents.get(uri, "")
+            result = self._references(source, params.get("position", {}),
+                (params.get("context") or {}).get("includeDeclaration", True))
+            for item in result:
+                item["uri"] = uri
             self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
         elif method == "textDocument/formatting":
             uri = params.get("textDocument", {}).get("uri")
