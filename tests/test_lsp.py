@@ -258,7 +258,7 @@ class LanguageServerTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "main.ashz").write_text('import "lib/bridge.ashz";\\nshow reveal();', encoding="utf-8")
+            (root / "main.ashz").write_text('import "lib/bridge.ashz";\nshow reveal();', encoding="utf-8")
             (root / "lib").mkdir()
             (root / "lib" / "bridge.ashz").write_text('import "deep/core.ashz";', encoding="utf-8")
             (root / "lib" / "deep").mkdir()
