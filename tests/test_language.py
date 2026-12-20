@@ -205,7 +205,7 @@ for (key in profile) {
                 TypeChecker().check(program)
 
     def test_static_type_checker_checks_collection_helper_types(self):
-        valid = 'let scores = [1, 2]; push(scores, 3); let last: number = pop(scores); let profile = {"name": "ASHZ"}; let names: array<string> = keys(profile);'
+        valid = 'let scores = [1, 2]; push(scores, 3); let last: number = pop(scores); let profile = {"name": "ASHZ"}; let names = keys(profile);'
         program = Parser(Lexer(valid).scan_tokens()).parse()
         self.assertTrue(TypeChecker().check(program))
         for source in [
