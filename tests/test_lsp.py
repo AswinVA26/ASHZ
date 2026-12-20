@@ -57,12 +57,12 @@ class LanguageServerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "math.ashz").write_text(
-                "fun double(value) { return value * 2; }\\n", encoding="utf-8"
+                "fun double(value) { return value * 2; }\n", encoding="utf-8"
             )
             server, _ = self.make_server()
             server.root_path = root.resolve()
             uri = (root / "main.ashz").as_uri()
-            source = 'import "math.ashz";\\nshow double(4);'
+            source = 'import "math.ashz";\nshow double(4);'
             result = server._definition(uri, source, {"line": 1, "character": 8})
             self.assertEqual(result["uri"], (root / "math.ashz").as_uri())
             self.assertEqual(result["range"]["start"], {"line": 0, "character": 4})
@@ -79,7 +79,7 @@ class LanguageServerTests(unittest.TestCase):
             server, _ = self.make_server()
             server.root_path = root.resolve()
             uri = (root / "main.ashz").as_uri()
-            source = 'import "../outside.ashz";\\nshow secret();'
+            source = 'import "../outside.ashz";\nshow secret();'
             self.assertIsNone(server._definition(uri, source, {"line": 1, "character": 7}))
 
     def test_document_symbols_lists_functions_variables_and_parameters(self):
