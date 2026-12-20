@@ -17,7 +17,7 @@
 - [x] v0.18: initial VS Code extension scaffold with `.ashz` language registration, TextMate syntax highlighting, snippets, editor configuration and LSP client integration. Packaging and live editor validation remain to be completed.
 - [x] v0.19 (partial): LSP prepare-rename and token-safe same-document rename, with tests that avoid changing identifiers inside strings and comments. Rename is currently lexical/name-based within one document; scope-aware and cross-file rename remain future work.
 - [x] v0.20: direct imported-module go-to-definition with workspace-root path confinement and regression tests. Cross-file references and scope-aware rename remain future work.
-- [ ] v0.21: comment-preserving formatting, cross-file references and scope-aware rename.
+- [x] v0.21 (partial): LSP formatting preserves standalone line comments and their block indentation; inline comments are conservatively left unchanged. Cross-file references and scope-aware rename remain future work.
 - [ ] v1.0: stable specification, compatibility guarantees, security review and release process.
 
 ## Performance strategy
