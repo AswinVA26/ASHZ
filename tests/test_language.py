@@ -357,7 +357,7 @@ show number("42");
             output = io.StringIO()
             with redirect_stdout(output):
                 BytecodeVM().run(code)
-            self.assertEqual(output.getvalue(), "loaded\\nHello ASHZ\\n")
+            self.assertEqual(output.getvalue(), "loaded\nHello ASHZ\n")
 
     def test_bytecode_vm_nested_relative_module_imports(self):
         with tempfile.TemporaryDirectory() as directory:
