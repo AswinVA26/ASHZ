@@ -1,4 +1,5 @@
 import io
+import json
 import unittest
 import socket
 import threading
@@ -347,6 +348,21 @@ show score(true);
             remove_package(root, "math-kit")
             self.assertEqual(list_packages(root), {})
             self.assertFalse(installed.exists())
+
+    def test_local_package_removal_rejects_path_traversal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "project"
+            root.mkdir()
+            init_project(root)
+            outside = Path(directory) / "keep.txt"
+            outside.write_text("do not delete", encoding="utf-8")
+            manifest = root / "ashz.json"
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data["dependencies"]["../keep.txt"] = {"type": "path", "path": "../keep.txt"}
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaises(PackageError):
+                remove_package(root, "../keep.txt")
+            self.assertEqual(outside.read_text(encoding="utf-8"), "do not delete")
 
     def test_local_package_rejects_invalid_or_incomplete_source(self):
         with tempfile.TemporaryDirectory() as directory:
