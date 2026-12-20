@@ -159,6 +159,32 @@ class LanguageServerTests(unittest.TestCase):
             server.documents[uri], {"line": 0, "character": 5}, False)
         self.assertEqual(len(without_declaration), 1)
 
+    def test_references_include_directly_imported_module_occurrences(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            imported_path = root / "math.ashz"
+            imported_path.write_text("fun double(value) { return value * 2; }", encoding="utf-8")
+            server, output = self.make_server()
+            server.root_path = root.resolve()
+            uri = (root / "main.ashz").as_uri()
+            source = 'import "math.ashz"; show double(4);'
+            server.documents[uri] = source
+            server._handle({
+                "jsonrpc": "2.0", "id": 9, "method": "textDocument/references",
+                "params": {
+                    "textDocument": {"uri": uri},
+                    "position": {"line": 0, "character": 27},
+                    "context": {"includeDeclaration": True},
+                },
+            })
+            response = json.loads(output.getvalue().split(b"\r\n\r\n", 1)[1])
+            refs = response["result"]
+            self.assertEqual({item["uri"] for item in refs}, {uri, imported_path.as_uri()})
+            imported_refs = [item for item in refs if item["uri"] == imported_path.as_uri()]
+            self.assertEqual(len(imported_refs), 1)
+            self.assertEqual(imported_refs[0]["range"]["start"], {"line": 0, "character": 4})
     def test_initialize_advertises_references(self):
         server, output = self.make_server()
         server._handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
