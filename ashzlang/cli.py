@@ -8,6 +8,7 @@ from .bytecode import BytecodeCompiler, BytecodeVM, disassemble
 from .lexer import Lexer
 from .parser import Parser
 from .formatter import Formatter
+from .type_checker import TypeChecker
 
 
 def main() -> int:
@@ -16,7 +17,7 @@ def main() -> int:
     run = commands.add_parser("run", help="Run an ASHZ source file")
     run.add_argument("file", type=Path)
     run.add_argument("--engine", choices=("interpreter", "vm"), default="interpreter", help="Execution engine")
-    check = commands.add_parser("check", help="Check an ASHZ file for lexical and syntax errors without running it")
+    check = commands.add_parser("check", help="Check an ASHZ file for syntax and static type errors without running it")
     check.add_argument("file", type=Path)
     formatting = commands.add_parser("format", help="Format an ASHZ source file")
     formatting.add_argument("file", type=Path)
@@ -29,6 +30,7 @@ def main() -> int:
         source = args.file.read_text(encoding="utf-8")
         program = Parser(Lexer(source).scan_tokens()).parse()
         if args.command == "check":
+            TypeChecker().check(program)
             print(f"ASHZ check passed: {args.file}")
         elif args.command == "format":
             formatted = Formatter().format_source(source)
