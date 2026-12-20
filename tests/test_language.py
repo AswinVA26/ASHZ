@@ -181,6 +181,42 @@ for (score in scores) {
         program = Parser(Lexer(source).scan_tokens()).parse()
         self.assertTrue(TypeChecker().check(program))
 
+    def test_static_type_checker_infers_map_key_and_value_types(self):
+        source = """
+let profile = {"name": "ASHZ", "language": "AshZ"};
+let name: string = profile["name"];
+let fields = keys(profile);
+let field_values = values(profile);
+for (key in profile) {
+    let field: string = key;
+}
+"""
+        program = Parser(Lexer(source).scan_tokens()).parse()
+        self.assertTrue(TypeChecker().check(program))
+
+    def test_static_type_checker_rejects_invalid_map_key_and_value_types(self):
+        for source in [
+            'let profile = {"name": "ASHZ"}; show profile[1];',
+            'let profile = {"name": "ASHZ"}; profile["name"] = 42;',
+            'let profile = {"name": "ASHZ"}; has(profile, 1);',
+        ]:
+            program = Parser(Lexer(source).scan_tokens()).parse()
+            with self.assertRaises(TypeCheckError):
+                TypeChecker().check(program)
+
+    def test_static_type_checker_checks_collection_helper_types(self):
+        valid = 'let scores = [1, 2]; push(scores, 3); let last: number = pop(scores); let profile = {"name": "ASHZ"}; let names: array<string> = keys(profile);'
+        program = Parser(Lexer(valid).scan_tokens()).parse()
+        self.assertTrue(TypeChecker().check(program))
+        for source in [
+            'let scores = [1, 2]; push(scores, "bad");',
+            'let scores = [1, 2]; contains(scores, "bad");',
+            'let profile = {"name": "ASHZ"}; has(profile, 1);',
+        ]:
+            program = Parser(Lexer(source).scan_tokens()).parse()
+            with self.assertRaises(TypeCheckError):
+                TypeChecker().check(program)
+
     def test_static_type_checker_rejects_missing_return_path(self):
         source = 'fun score(active: boolean): number { if (active) { return 10; } }'
         program = Parser(Lexer(source).scan_tokens()).parse()
