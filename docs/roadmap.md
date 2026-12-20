@@ -13,7 +13,7 @@
 - [x] v0.10: VM runtime type annotations, typed function signatures, disassembler and reproducible benchmark harness.
 - [x] v0.11: VM module loading with nested relative imports, one-time caching, cycle detection and project-root path protections.
 - [x] v0.15: initial local package manager with project initialization, JSON manifest, lockfile, and local package add/list/remove commands. Remote registries and a broader standard library remain future work.
-- [ ] v0.13: CLI developer tooling, syntax checking, formatter, improved diagnostics and editor integration. The `ashz check` command, source-aware line/column diagnostics, and initial AST formatter (`ashz format`, `ashz format --check`) are implemented; comment-preserving formatting and editor integration remain.
+- [x] v0.16: initial editor integration through a dependency-free stdio LSP server, with document diagnostics, keyword/built-in completion and hover documentation. VS Code packaging, go-to-definition, rename and LSP formatting remain future work.\n- [ ] v0.13 follow-up: comment-preserving formatting and additional formatter coverage.
 - [ ] v1.0: stable specification, compatibility guarantees, security review and release process.
 
 ## Performance strategy
