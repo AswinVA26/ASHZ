@@ -671,51 +671,46 @@ class ASHZLanguageServer:
             word = self._word_at(source, position)
             if word:
                 imported_documents = self._imported_documents(uri, source)
-                imported_matches = []
-                for imported_uri, imported_source in imported_documents:
-                    try:
-                        imported_tokens = Lexer(imported_source).scan_tokens()
-                    except ASHZError:
-                        continue
-                    imported_declarations = {
-                        (item["line"], item["character"])
-                        for item in self._declarations(imported_source)
-                        if item["name"] == word
-                    }
-                    matching_tokens = [
-                        token for token in imported_tokens
-                        if token.type == TokenType.IDENTIFIER and token.lexeme == word
-                    ]
-                    if imported_declarations and matching_tokens:
-                        imported_matches.append(
-                            (imported_uri, matching_tokens, imported_declarations)
+                # Resolve the selected imported symbol to one declaration first.
+                # Do not merge every same-named identifier from every imported
+                # file: that would report unrelated declarations as references.
+                target = self._definition(uri, source, position)
+                target_uri = target.get("uri") if target else None
+                if target_uri and target_uri != uri:
+                    target_source = next(
+                        (text for imported_uri, text in imported_documents
+                         if imported_uri == target_uri), None
+                    )
+                    if target_source is not None:
+                        declaration = target.get("range", {}).get("start", {})
+                        target_locations = self._resolved_occurrences(
+                            target_source, declaration
                         )
-
-                # Imported symbols have no local lexical declaration, so the
-                # scope resolver cannot associate their call sites. Only use
-                # this lexical fallback when an imported module declares the
-                # selected name; ordinary unresolved identifiers stay excluded.
-                if not result and imported_matches:
+                        if target_locations:
+                            if not include_declaration:
+                                target_locations = target_locations[1:]
+                            for line, character in target_locations:
+                                result.append({"uri": target_uri, "range": {
+                                    "start": {"line": line, "character": character},
+                                    "end": {"line": line, "character": character + len(word)},
+                                }})
+                    # The importing document's matching call sites are the
+                    # unresolved occurrences of this imported symbol. Avoid
+                    # reporting identifiers already bound to local variables.
                     try:
                         local_tokens = Lexer(source).scan_tokens()
                     except ASHZError:
                         local_tokens = []
+                    local_bound = set(self._resolved_occurrences(source, position) or [])
                     for token in local_tokens:
-                        if token.type == TokenType.IDENTIFIER and token.lexeme == word:
-                            line, character = token.line - 1, token.column - 1
-                            result.append({"uri": uri, "range": {
-                                "start": {"line": line, "character": character},
-                                "end": {"line": line, "character": character + len(word)},
-                            }})
-
-                for imported_uri, matching_tokens, imported_declarations in imported_matches:
-                    for token in matching_tokens:
-                        line, character = token.line - 1, token.column - 1
-                        if not include_declaration and (line, character) in imported_declarations:
+                        if token.type != TokenType.IDENTIFIER or token.lexeme != word:
                             continue
-                        result.append({"uri": imported_uri, "range": {
-                            "start": {"line": line, "character": character},
-                            "end": {"line": line, "character": character + len(word)},
+                        key = (token.line - 1, token.column - 1)
+                        if key in local_bound:
+                            continue
+                        result.append({"uri": uri, "range": {
+                            "start": {"line": key[0], "character": key[1]},
+                            "end": {"line": key[0], "character": key[1] + len(word)},
                         }})
             self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
         elif method == "textDocument/formatting":
