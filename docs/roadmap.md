@@ -48,3 +48,5 @@ Build a clear use case, reliable documentation, stable tooling, useful libraries
 - [x] v0.36: Resolve imported LSP reference requests against the selected imported declaration instead of merging unrelated same-named declarations from every imported file; add regression coverage and document the remaining import-graph limitation.
 
 - [x] v0.37: Extend LSP rename to a selected imported declaration and its lexical occurrences, plus matching unresolved call sites in the requesting document; avoid unrelated same-named imported declarations.
+
+- [x] v0.38: Verify imported-symbol rename through transitive relative imports, honoring unsaved imported editor buffers; add regression coverage and document workspace-wide rename limitations.
