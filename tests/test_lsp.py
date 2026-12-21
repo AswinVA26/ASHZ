@@ -248,6 +248,43 @@ class LanguageServerTests(unittest.TestCase):
             self.assertEqual(changes[first.as_uri()][0]["newText"], "renamed")
             self.assertEqual(changes[uri][0]["newText"], "renamed")
 
+    def test_rename_follows_transitive_import_and_uses_open_buffer(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "lib").mkdir()
+            (root / "lib" / "deep").mkdir()
+            bridge = root / "lib" / "bridge.ashz"
+            core = root / "lib" / "deep" / "core.ashz"
+            bridge.write_text('import "deep/core.ashz";', encoding="utf-8")
+            core.write_text("fun disk_name() { return 42; }", encoding="utf-8")
+            server, output = self.make_server()
+            server.root_path = root.resolve()
+            uri = (root / "main.ashz").as_uri()
+            core_uri = core.as_uri()
+            source = 'import "lib/bridge.ashz"; show reveal();'
+            server.documents[uri] = source
+            # The editor buffer, not the stale disk declaration, is authoritative.
+            server.documents[core_uri] = "fun reveal() { return 42; }"
+            server._handle({
+                "jsonrpc": "2.0", "id": 12, "method": "textDocument/rename",
+                "params": {
+                    "textDocument": {"uri": uri},
+                    "position": {"line": 0, "character": 36},
+                    "newName": "expose",
+                },
+            })
+            response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+            changes = response["result"]["changes"]
+            self.assertIn(core_uri, changes)
+            self.assertEqual(len(changes[core_uri]), 1)
+            self.assertEqual(changes[core_uri][0]["range"]["start"],
+                             {"line": 0, "character": 4})
+            self.assertEqual(len(changes[uri]), 1)
+            self.assertEqual(changes[uri][0]["newText"], "expose")
+
     def test_initialize_advertises_references(self):
         server, output = self.make_server()
         server._handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
