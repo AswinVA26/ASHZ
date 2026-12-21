@@ -215,6 +215,39 @@ class LanguageServerTests(unittest.TestCase):
             )
             self.assertNotIn(second.as_uri(), {item["uri"] for item in response["result"]})
 
+    def test_rename_updates_selected_import_and_caller_without_touching_other_import(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            first = root / "first.ashz"
+            second = root / "second.ashz"
+            first.write_text("fun shared() { return 1; }", encoding="utf-8")
+            second.write_text("fun shared() { return 2; }", encoding="utf-8")
+            server, output = self.make_server()
+            server.root_path = root.resolve()
+            uri = (root / "main.ashz").as_uri()
+            source = ('import "first.ashz"; import "second.ashz"; '
+                      'show shared(); let shared_local = 3; show shared_local;')
+            server.documents[uri] = source
+            server._handle({
+                "jsonrpc": "2.0", "id": 11, "method": "textDocument/rename",
+                "params": {
+                    "textDocument": {"uri": uri},
+                    "position": {"line": 0, "character": 62},
+                    "newName": "renamed",
+                },
+            })
+            response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+            changes = response["result"]["changes"]
+            self.assertIn(first.as_uri(), changes)
+            self.assertNotIn(second.as_uri(), changes)
+            self.assertEqual(len(changes[first.as_uri()]), 1)
+            self.assertEqual(len(changes[uri]), 1)
+            self.assertEqual(changes[first.as_uri()][0]["newText"], "renamed")
+            self.assertEqual(changes[uri][0]["newText"], "renamed")
+
     def test_initialize_advertises_references(self):
         server, output = self.make_server()
         server._handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
