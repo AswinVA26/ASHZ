@@ -27,6 +27,10 @@ The extension starts the server with `python .\ashz.py lsp`. Override `ashz.serv
 
 From this directory run `npm install` and `npm run compile`. Press F5 in VS Code with this folder open to launch an Extension Development Host. Open an `.ashz` file inside a workspace containing the ASHZ runtime to test the extension.
 
+## Validation in CI
+
+The repository CI compiles the extension with the lockfile using `npm ci` and `npm run compile`. This checks TypeScript compilation; it does not replace a manual Extension Development Host test in supported VS Code versions and operating systems.
+
 ## Current limitations
 
 The language server uses the ASHZ repository Python implementation. Formatting conservatively leaves documents unchanged when comment placement cannot be safely preserved. Cross-file symbol binding and workspace-wide reference discovery are incomplete. The extension has not yet been published to the VS Code Marketplace.
