@@ -272,7 +272,7 @@ class LanguageServerTests(unittest.TestCase):
                 "jsonrpc": "2.0", "id": 12, "method": "textDocument/rename",
                 "params": {
                     "textDocument": {"uri": uri},
-                    "position": {"line": 0, "character": 36},
+                    "position": {"line": 0, "character": 33},
                     "newName": "expose",
                 },
             })
