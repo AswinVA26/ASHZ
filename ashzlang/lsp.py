@@ -657,8 +657,57 @@ class ASHZLanguageServer:
         elif method == "textDocument/rename":
             uri = params.get("textDocument", {}).get("uri")
             source = self.documents.get(uri, "")
-            result = self._rename(uri, source, params.get("position", {}),
-                                  params.get("newName", ""))
+            position = params.get("position", {})
+            new_name = params.get("newName", "")
+            result = self._rename(uri, source, position, new_name)
+            # Imported symbols are resolved to one declaration. Rename only
+            # that module's lexical binding and unresolved call sites in the
+            # requesting document; never sweep unrelated same-named imports.
+            target = self._definition(uri, source, position)
+            target_uri = target.get("uri") if target else None
+            word = self._word_at(source, position)
+            if (result is not None and target_uri and target_uri != uri
+                    and word and isinstance(new_name, str)):
+                imported_documents = self._imported_documents(uri, source)
+                target_source = next(
+                    (text for imported_uri, text in imported_documents
+                     if imported_uri == target_uri), None
+                )
+                if target_source is not None:
+                    declaration = target.get("range", {}).get("start", {})
+                    target_locations = self._resolved_occurrences(
+                        target_source, declaration
+                    )
+                    if target_locations:
+                        target_edits = [{
+                            "range": {
+                                "start": {"line": line, "character": character},
+                                "end": {"line": line, "character": character + len(word)},
+                            },
+                            "newText": new_name,
+                        } for line, character in target_locations]
+                        result["changes"][target_uri] = target_edits
+                    try:
+                        local_tokens = Lexer(source).scan_tokens()
+                    except ASHZError:
+                        local_tokens = []
+                    local_bound = set(self._resolved_occurrences(source, position) or [])
+                    caller_edits = []
+                    for token in local_tokens:
+                        if token.type != TokenType.IDENTIFIER or token.lexeme != word:
+                            continue
+                        key = (token.line - 1, token.column - 1)
+                        if key in local_bound:
+                            continue
+                        caller_edits.append({
+                            "range": {
+                                "start": {"line": key[0], "character": key[1]},
+                                "end": {"line": key[0], "character": key[1] + len(word)},
+                            },
+                            "newText": new_name,
+                        })
+                    if caller_edits:
+                        result["changes"][uri] = caller_edits
             self._send({"jsonrpc": "2.0", "id": request_id, "result": result})
         elif method == "textDocument/references":
             uri = params.get("textDocument", {}).get("uri")
