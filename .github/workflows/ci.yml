@@ -26,6 +26,11 @@ jobs:
           python ashz.py run examples/basics.ashz
           python ashz.py run examples/control_flow.ashz
           python ashz.py run examples/functions.ashz
+      - name: Validate VS Code extension TypeScript build
+        run: |
+          cd vscode-extension
+          npm ci
+          npm run compile
       - name: Validate source distribution and wheel
         if: matrix.python-version == '3.12'
         run: |
