@@ -204,7 +204,7 @@ class LanguageServerTests(unittest.TestCase):
                 "jsonrpc": "2.0", "id": 10, "method": "textDocument/references",
                 "params": {
                     "textDocument": {"uri": uri},
-                    "position": {"line": 0, "character": 57},
+                    "position": {"line": 0, "character": 48},
                     "context": {"includeDeclaration": True},
                 },
             })
