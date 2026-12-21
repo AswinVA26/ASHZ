@@ -276,7 +276,7 @@ class LanguageServerTests(unittest.TestCase):
                     "newName": "expose",
                 },
             })
-            response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+            response = json.loads(output.getvalue().split(b"\r\n\r\n", 1)[1])
             changes = response["result"]["changes"]
             self.assertIn(core_uri, changes)
             self.assertEqual(len(changes[core_uri]), 1)
