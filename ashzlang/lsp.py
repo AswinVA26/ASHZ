@@ -666,6 +666,12 @@ class ASHZLanguageServer:
             target = self._definition(uri, source, position)
             target_uri = target.get("uri") if target else None
             word = self._word_at(source, position)
+            if target_uri and target_uri != uri and word and isinstance(new_name, str):
+                import re
+                if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", new_name):
+                    result = {"changes": {}}
+                else:
+                    result = None
             if (result is not None and target_uri and target_uri != uri
                     and word and isinstance(new_name, str)):
                 imported_documents = self._imported_documents(uri, source)
