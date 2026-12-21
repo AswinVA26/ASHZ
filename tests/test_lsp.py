@@ -208,7 +208,7 @@ class LanguageServerTests(unittest.TestCase):
                     "context": {"includeDeclaration": True},
                 },
             })
-            response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+            response = json.loads(output.getvalue().split(b"\r\n\r\n", 1)[1])
             self.assertEqual(
                 {item["uri"] for item in response["result"]},
                 {uri, first.as_uri()},
