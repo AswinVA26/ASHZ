@@ -102,6 +102,10 @@ The default `interpreter` engine executes the full currently implemented languag
 ## Architecture
 Source → Lexer → Tokens → Parser → AST → (Tree-walking Interpreter or Bytecode Compiler → Stack VM).
 
+## Project governance and security
+
+See [contributing](CONTRIBUTING.md), [security policy](SECURITY.md), and the [v1.0 release checklist](docs/release-checklist.md) before proposing changes or reporting vulnerabilities. Do not use the experimental HTTP server as a public production service.
+
 ## Roadmap and AI tooling
 See [web development guide](docs/web-development.md), [language specification](docs/language-spec-v0.3.md), [roadmap](docs/roadmap.md), [AI tooling plan](docs/ai-tooling.md), and [llms.txt](llms.txt).
 
