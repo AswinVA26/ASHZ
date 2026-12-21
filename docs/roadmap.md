@@ -50,3 +50,6 @@ Build a clear use case, reliable documentation, stable tooling, useful libraries
 - [x] v0.37: Extend LSP rename to a selected imported declaration and its lexical occurrences, plus matching unresolved call sites in the requesting document; avoid unrelated same-named imported declarations.
 
 - [x] v0.38: Verify imported-symbol rename through transitive relative imports, honoring unsaved imported editor buffers; add regression coverage and document workspace-wide rename limitations.
+
+- [x] v0.39: Consolidate release engineering and contributor guidance: define security reporting, contribution/test expectations, a v1.0 release checklist, and CI validation for the VS Code extension alongside the Python matrix.
+- [ ] v1.0 gate: close all release-checklist items, publish compatibility policy, complete platform/editor validation, and verify a clean build/install from the tagged source.
