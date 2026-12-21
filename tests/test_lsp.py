@@ -239,7 +239,7 @@ class LanguageServerTests(unittest.TestCase):
                     "newName": "renamed",
                 },
             })
-            response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+            response = json.loads(output.getvalue().split(b"\r\n\r\n", 1)[1])
             changes = response["result"]["changes"]
             self.assertIn(first.as_uri(), changes)
             self.assertNotIn(second.as_uri(), changes)
