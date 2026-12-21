@@ -185,6 +185,36 @@ class LanguageServerTests(unittest.TestCase):
             imported_refs = [item for item in refs if item["uri"] == imported_path.as_uri()]
             self.assertEqual(len(imported_refs), 1)
             self.assertEqual(imported_refs[0]["range"]["start"], {"line": 0, "character": 4})
+    def test_references_do_not_mix_same_named_imported_declarations(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            first = root / "first.ashz"
+            second = root / "second.ashz"
+            first.write_text("fun shared() { return 1; }", encoding="utf-8")
+            second.write_text("fun shared() { return 2; }", encoding="utf-8")
+            server, output = self.make_server()
+            server.root_path = root.resolve()
+            uri = (root / "main.ashz").as_uri()
+            source = 'import "first.ashz"; import "second.ashz"; show shared();'
+            server.documents[uri] = source
+            server._handle({
+                "jsonrpc": "2.0", "id": 10, "method": "textDocument/references",
+                "params": {
+                    "textDocument": {"uri": uri},
+                    "position": {"line": 0, "character": 57},
+                    "context": {"includeDeclaration": True},
+                },
+            })
+            response = json.loads(output.getvalue().split(b"\\r\\n\\r\\n", 1)[1])
+            self.assertEqual(
+                {item["uri"] for item in response["result"]},
+                {uri, first.as_uri()},
+            )
+            self.assertNotIn(second.as_uri(), {item["uri"] for item in response["result"]})
+
     def test_initialize_advertises_references(self):
         server, output = self.make_server()
         server._handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
