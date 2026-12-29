@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
+<title id="title">ASHZ orbit A symbol</title>
+<defs>
+ <linearGradient id="a" x1="15" y1="10" x2="78" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="#f0d9ff"/><stop offset=".38" stop-color="#a58aff"/><stop offset=".72" stop-color="#6745ed"/><stop offset="1" stop-color="#3820a7"/></linearGradient>
+ <linearGradient id="orbit" x1="8" y1="65" x2="90" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#7b5cff"/><stop offset=".52" stop-color="#f3d6ff"/><stop offset="1" stop-color="#9565ff"/></linearGradient>
+ <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<path d="M48 12 13 82h17l18-39 18 39h17L48 12Z" fill="url(#a)" filter="url(#glow)"/>
+<path d="M35 62h26l-6-12H41l-6 12Z" fill="#171027" opacity=".92"/>
+<path d="M8 59C23 71 62 63 87 34 75 59 39 82 13 69 9 67 7 63 8 59Z" fill="url(#orbit)" stroke="#e9caff" stroke-width="1.2" filter="url(#glow)"/>
+</svg>

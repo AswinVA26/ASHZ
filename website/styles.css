@@ -100,3 +100,6 @@ body[data-theme=dark] .info-grid span{color:#c2c2cb}
 body[data-theme=dark] .exploded-layer span{color:#f4f2ff}
 body[data-theme=dark] .spiral-card p{color:inherit;opacity:.82}
 @media(max-width:600px){body{font-size:15px}.hero-lede,.community-hero .hero-lede{font-size:16px}.intro-grid p,.section-heading>p,.sample-copy p,.install-inner p,.community-strip p,.doc-section p{font-size:15px}.code-block pre,.code-window pre,.terminal pre{font-size:12px}.docs-content>h1{font-size:clamp(42px,12vw,58px)}}
+
+/* ASHZ signature mark */
+.brand-mark{display:inline-flex;align-items:center;justify-content:center;overflow:hidden}.brand-mark img{display:block;width:100%;height:100%;object-fit:contain;padding:5px}.community-mark{display:grid;place-items:center;overflow:hidden}.community-mark img{width:82%;height:82%;object-fit:contain}
