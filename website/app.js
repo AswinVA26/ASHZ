@@ -1,18 +1,34 @@
 (() => {
-  const year=document.querySelector("[data-year]"); if(year) year.textContent=String(new Date().getFullYear());
-  const toggle=document.querySelector(".menu-toggle"),nav=document.querySelector("#primary-nav");
-  if(toggle&&nav){toggle.addEventListener("click",()=>{const expanded=toggle.getAttribute("aria-expanded")==="true";toggle.setAttribute("aria-expanded",String(!expanded));nav.classList.toggle("open",!expanded)});nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{toggle.setAttribute("aria-expanded","false");nav.classList.remove("open")}))}
-  document.querySelectorAll("[data-copy-target]").forEach(button=>button.addEventListener("click",async()=>{const target=document.getElementById(button.dataset.copyTarget),value=button.dataset.copyText||(target?target.innerText:"");if(!value)return;const original=button.textContent;try{await navigator.clipboard.writeText(value);button.textContent="COPIED"}catch{button.textContent="SELECT & COPY"}window.setTimeout(()=>button.textContent=original,1600)}));
-  const saved=localStorage.getItem("ashz-theme");if(saved==="dark")document.body.dataset.theme="dark";
-  const theme=document.createElement("button");theme.className="theme-toggle";theme.type="button";theme.setAttribute("aria-label","Toggle dark mode");theme.title="Toggle appearance";theme.innerHTML=document.body.dataset.theme==="dark"?"☀":"◐";
-  const navTarget=document.querySelector(".primary-nav");if(navTarget)navTarget.append(theme);
+  const year=document.querySelector("[data-year]");
+  if(year) year.textContent=String(new Date().getFullYear());
+  const menu=document.querySelector(".menu-toggle");
+  const nav=document.querySelector("#primary-nav");
+  if(menu&&nav){
+    menu.addEventListener("click",()=>{const open=menu.getAttribute("aria-expanded")==="true";menu.setAttribute("aria-expanded",String(!open));nav.classList.toggle("open",!open)});
+    nav.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{menu.setAttribute("aria-expanded","false");nav.classList.remove("open")}));
+  }
+  document.querySelectorAll("[data-copy-target]").forEach(button=>button.addEventListener("click",async()=>{
+    const target=document.getElementById(button.dataset.copyTarget);
+    const value=button.dataset.copyText||(target?target.innerText:"");
+    if(!value)return;
+    const old=button.textContent;
+    try{await navigator.clipboard.writeText(value);button.textContent="COPIED"}catch{button.textContent="COPY MANUALLY"}
+    setTimeout(()=>button.textContent=old,1500);
+  }));
+  const saved=localStorage.getItem("ashz-theme");
+  if(saved==="light")document.body.dataset.theme="light";
+  const theme=document.createElement("button");
+  theme.className="theme-toggle";theme.type="button";theme.setAttribute("aria-label","Toggle colour theme");
+  theme.textContent=document.body.dataset.theme==="light"?"◐":"☼";
+  if(nav)nav.append(theme);
   const wipe=document.createElement("div");wipe.className="theme-wipe";document.body.append(wipe);
-  theme.addEventListener("click",()=>{const dark=document.body.dataset.theme!=="dark",r=theme.getBoundingClientRect();wipe.style.setProperty("--x",(r.left+r.width/2)+"px");wipe.style.setProperty("--y",(r.top+r.height/2)+"px");wipe.classList.add("active");window.setTimeout(()=>{document.body.dataset.theme=dark?"dark":"light";localStorage.setItem("ashz-theme",dark?"dark":"light");theme.innerHTML=dark?"☀":"◐";window.setTimeout(()=>wipe.classList.remove("active"),90)},330)});
-  const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if(!reduce&&"IntersectionObserver"in window){const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("is-visible");io.unobserve(e.target)}}),{threshold:.12});document.querySelectorAll("main section,.feature-card,.doc-section,.community-options article,.contribute-list a").forEach(el=>{el.classList.add("reveal");io.observe(el)})}
-  const art=document.querySelector(".hero-art"),win=document.querySelector(".hero-art .code-window");
-  if(art&&win&&!reduce){art.addEventListener("pointermove",e=>{const r=art.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;win.style.transform=`rotateY(${-9+x*13}deg) rotateX(${4-y*10}deg) rotateZ(${-2+x*2}deg) translateZ(12px)`});art.addEventListener("pointerleave",()=>win.style.transform="")}
-  if(document.querySelector(".hero-art")&&!reduce){const canvas=document.createElement("canvas");canvas.className="dither-canvas";document.querySelector(".hero-art").append(canvas);const ctx=canvas.getContext("2d");let w=0,h=0,raf=0;const dots=Array.from({length:240},(_,i)=>({a:Math.random()*Math.PI*2,r:25+Math.random()*180,s:.5+Math.random()*1.5,p:Math.random()*6.28}));const draw=()=>{const box=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);if(!box.width||!box.height)return;w=canvas.width=box.width*dpr;h=canvas.height=box.height*dpr;ctx.clearRect(0,0,w,h);const t=performance.now()/1000;dots.forEach((p,i)=>{const burst=1+Math.sin(t*.65+p.p)*.08,x=w*.5+Math.cos(p.a+t*.06)*p.r*dpr*burst,y=h*.5+Math.sin(p.a+t*.06)*p.r*.58*dpr*burst;const alpha=.12+.2*(.5+.5*Math.sin(t+p.p));ctx.fillStyle=`rgba(99,83,190,${alpha})`;ctx.fillRect(Math.round(x),Math.round(y),p.s*dpr,p.s*dpr)});raf=requestAnimationFrame(draw)};draw();document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelAnimationFrame(raf);else draw()})}
-  const home=document.querySelector(".hero");
-  if(home&&!document.querySelector(".spiral-section")){const spiral=document.createElement("section");spiral.className="spiral-section";spiral.innerHTML=`<div class="spiral-heading"><div><div class="section-kicker">A CLOSER LOOK / THE SYSTEM</div><h2>Designed from<br>the first token.</h2></div><p>One language, several carefully connected layers. Explore the ideas behind the ASHZ toolchain.</p></div><div class="spiral-gallery"><article class="spiral-card"><span class="number">01 / FRONT END</span><div class="spiral-orbit"></div><h3>Words become structure.</h3><p>Lexer · parser · abstract syntax tree</p></article><article class="spiral-card"><span class="number">02 / EXECUTION</span><div class="spiral-orbit"></div><h3>Structure becomes motion.</h3><p>Interpreter · compiler · bytecode VM</p></article><article class="spiral-card"><span class="number">03 / TOOLING</span><div class="spiral-orbit"></div><h3>Tools make it usable.</h3><p>CLI · formatter · language server</p></article></div>`;const exploded=document.createElement("section");exploded.className="exploded-section";exploded.innerHTML=`<div class="exploded-wrap"><div><div class="section-kicker">INSIDE THE LANGUAGE / EXPLODED VIEW</div><h2>Every layer has a purpose.</h2><p>ASHZ is more than a syntax experiment. Its implementation is built as a sequence of understandable parts, from source text to developer experience.</p><a class="text-link" href="docs.html#tooling">Explore the developer guide →</a></div><div class="exploded-stack" aria-label="Exploded view of the ASHZ language architecture"><div class="exploded-layer"><b>04</b><span>Developer tools</span></div><div class="exploded-layer"><b>03</b><span>Runtime & VM</span></div><div class="exploded-layer"><b>02</b><span>AST & interpreter</span></div><div class="exploded-layer"><b>01</b><span>Lexer & parser</span></div></div></div>`;const install=document.querySelector(".install-section");home.parentNode.insertBefore(spiral,install);home.parentNode.insertBefore(exploded,install);if(!reduce){[spiral,exploded].forEach(el=>{el.classList.add("reveal");const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){el.classList.add("is-visible");observer.disconnect()}}),{threshold:.08});observer.observe(el)})}} 
+  theme.addEventListener("click",()=>{
+    const light=document.body.dataset.theme!=="light",r=theme.getBoundingClientRect();
+    wipe.style.setProperty("--x",(r.left+r.width/2)+"px");wipe.style.setProperty("--y",(r.top+r.height/2)+"px");wipe.classList.add("active");
+    setTimeout(()=>{document.body.dataset.theme=light?"light":"dark";localStorage.setItem("ashz-theme",light?"light":"dark");theme.textContent=light?"◐":"☼";setTimeout(()=>wipe.classList.remove("active"),80)},260);
+  });
+  if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&"IntersectionObserver"in window){
+    const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target)}}),{threshold:.08});
+    document.querySelectorAll("main section,.doc-section,.feature-card,.community-options article,.contribute-list a").forEach(el=>{el.classList.add("reveal");observer.observe(el)});
+  }
 })();
