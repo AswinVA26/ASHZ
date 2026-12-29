@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#09090f">
+  <meta name="description" content="ASHZ documentation: install the language, run programs, explore syntax, types, modules and developer tooling.">
+  <title>Documentation — ASHZ</title><link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css"><script defer src="app.js"></script>
+</head>
+<body class="docs-page">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="nav-wrap"><a class="brand" href="index.html"><span class="brand-mark">A<span>/</span></span><span>ASHZ<small>PROGRAMMING LANGUAGE</small></span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation"><span></span><span></span></button><nav id="primary-nav" class="primary-nav" aria-label="Main navigation"><a class="active" href="docs.html">Documentation</a><a href="docs.html#examples">Examples</a><a href="community.html">Community</a><a class="nav-github" href="https://github.com/AswinVA26/ASHZ" target="_blank" rel="noreferrer">GitHub ↗</a></nav></div></header>
+<div class="docs-layout">
+<aside class="docs-sidebar"><div class="sidebar-label">DOCUMENTATION</div><a href="#overview">Overview</a><a href="#get-started">Get started</a><a href="#syntax">Language basics</a><a href="#types">Types & collections</a><a href="#functions">Functions</a><a href="#modules">Modules & packages</a><a href="#tooling">Developer tools</a><a href="#examples">Examples</a><a href="#limitations">Known limitations</a><div class="sidebar-divider"></div><a href="community.html">Community & contributing ↗</a><a href="https://github.com/AswinVA26/ASHZ/blob/main/docs/language-spec-v0.3.md" target="_blank" rel="noreferrer">Full language specification ↗</a></aside>
+<main id="main" class="docs-content">
+<div class="docs-breadcrumb"><a href="index.html">ASHZ</a><span>/</span> Documentation</div>
+<div class="docs-eyebrow">THE DEVELOPER GUIDE</div><h1>Learn the language.<br><span class="gradient-text">Explore the internals.</span></h1>
+<p class="docs-intro">This guide gets you from a clean checkout to your first ASHZ program, then introduces the current language features and tools.</p>
+<div class="notice"><strong>Alpha notice</strong><p>ASHZ is an experimental developer preview. Syntax, APIs and tooling may change. The Python interpreter is the default execution engine; the bytecode VM, static checker and editor integration are evolving.</p></div>
+
+<section class="doc-section" id="overview"><div class="section-kicker">00 / OVERVIEW</div><h2>What is ASHZ?</h2><p>ASHZ is a general-purpose programming language project with its own lexer, recursive-descent parser, AST, tree-walking interpreter, experimental bytecode compiler and stack VM. The implementation is bootstrapped in Python; Python is not the language developers write.</p><div class="info-grid"><div><b>Source files</b><span><code>.ashz</code> · UTF-8</span></div><div><b>Runtime requirement</b><span>Python 3.10+</span></div><div><b>License</b><span>MIT</span></div><div><b>Dependencies</b><span>No third-party runtime dependencies</span></div></div></section>
+
+<section class="doc-section" id="get-started"><div class="section-kicker">01 / INSTALLATION</div><h2>Get started</h2><p>Install Python 3.10 or newer, then clone the public repository.</p><div class="code-block"><div class="code-block-head"><span>POWERSHELL / SHELL</span><button class="copy-button" data-copy-target="clone-code">COPY</button></div><pre id="clone-code">git clone https://github.com/AswinVA26/ASHZ.git
+cd ASHZ
+python ashz.py run examples/hello.ashz</pre></div><p>To install the command-line entry point in your Python environment:</p><div class="code-block"><div class="code-block-head"><span>INSTALL</span><button class="copy-button" data-copy-target="pip-code">COPY</button></div><pre id="pip-code">python -m pip install .
+ashz --help</pre></div><p>For development, run <code>python ashz.py</code> from the repository root. See the <a href="https://github.com/AswinVA26/ASHZ/blob/main/README.md" target="_blank" rel="noreferrer">repository README</a> for the full command reference.</p></section>
+
+<section class="doc-section" id="syntax"><div class="section-kicker">02 / LANGUAGE BASICS</div><h2>Syntax at a glance</h2><p>ASHZ uses familiar constructs for declarations, output, conditionals and loops. Semicolons are optional statement terminators, but the examples use them consistently.</p><div class="code-block"><div class="code-block-head"><span>basics.ashz</span><button class="copy-button" data-copy-target="basic-code">COPY</button></div><pre id="basic-code"><span class="code-comment">// Variables and expressions</span>
+let language = "ASHZ";
+let answer = 2 + 3 * 4;
+
+show "Welcome to " + language;
+show answer;
+
+if (answer >= 10) {
+    show "The result is at least ten.";
+} else {
+    show "Keep exploring.";
+}</pre></div><h3>Operators</h3><p>Arithmetic operators include <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code> and <code>%</code>. Comparisons include <code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and <code>&gt;=</code>. Logical <code>and</code> and <code>or</code> short-circuit at runtime.</p></section>
+
+<section class="doc-section" id="types"><div class="section-kicker">03 / VALUES & COLLECTIONS</div><h2>Types and collections</h2><p>Optional annotations currently include <code>number</code>, <code>string</code>, <code>boolean</code>, <code>nil</code>, <code>array</code>, <code>map</code>, <code>function</code> and <code>any</code>.</p><div class="code-block"><div class="code-block-head"><span>typed.ashz</span><button class="copy-button" data-copy-target="typed-code">COPY</button></div><pre id="typed-code">let title: string = "ASHZ";
+let score: number = 42;
+let ready: boolean = true;
+
+let values = [10, 20, 30];
+let profile = {"name": "developer", "active": true};
+
+show title;
+show values[0];
+show profile["name"];</pre></div><p>Arrays are mutable and zero-based. Maps support key lookup and assignment. The static checker infers some homogeneous collection types, while mixed or unresolved values can remain dynamic (<code>any</code>).</p></section>
+
+<section class="doc-section" id="functions"><div class="section-kicker">04 / REUSE & COMPOSITION</div><h2>Functions and recursion</h2><div class="code-block"><div class="code-block-head"><span>functions.ashz</span><button class="copy-button" data-copy-target="function-code">COPY</button></div><pre id="function-code">fun greet(name: string) {
+    show "Hello, " + name + "!";
+}
+
+fun factorial(n) {
+    if (n <= 1) {
+        return 1;
+    }
+    return n * factorial(n - 1);
+}
+
+greet("developer");
+show factorial(5);</pre></div><p>Functions support parameters, return values, recursion and closures. Parameter and return annotations are optional; annotated parameters and returns are checked at runtime.</p></section>
+
+<section class="doc-section" id="modules"><div class="section-kicker">05 / PROJECT STRUCTURE</div><h2>Modules and packages</h2><p>Import a relative <code>.ashz</code> file with a quoted path:</p><div class="code-block"><pre>import "lib/math.ashz";
+show double(21);</pre></div><p>Imports are evaluated once per program execution. Modules currently share the importing program's global environment; isolated namespaces and explicit exports are not implemented. The package manager supports local vendored dependencies through <code>ashz init</code> and <code>ashz pkg</code>. There is no remote package registry yet.</p></section>
+
+<section class="doc-section" id="tooling"><div class="section-kicker">06 / DEVELOPER EXPERIENCE</div><h2>Tools included</h2><div class="tool-list"><div><b>CLI</b><span><code>run</code>, <code>check</code>, <code>format</code>, <code>disassemble</code>, <code>lsp</code>, <code>init</code> and <code>pkg</code>.</span></div><div><b>Interpreter</b><span>The default tree-walking execution engine.</span></div><div><b>Bytecode VM</b><span>An experimental stack-based engine, selected with <code>--engine vm</code>.</span></div><div><b>Language Server</b><span>Diagnostics, completion, hover, navigation, symbols, formatting, signature help, rename and references. Some cross-file cases remain incomplete.</span></div><div><b>VS Code</b><span>Initial extension with syntax highlighting, snippets and LSP client integration. Not yet published to the Marketplace.</span></div></div><p>Run the static checker and the VM with:</p><div class="code-block"><div class="code-block-head"><span>CLI</span><button class="copy-button" data-copy-target="tools-code">COPY</button></div><pre id="tools-code">python ashz.py check examples/basics.ashz
+python ashz.py run examples/basics.ashz
+python ashz.py run examples/basics.ashz --engine vm
+python ashz.py disassemble examples/basics.ashz</pre></div><p>A successful static check does not guarantee successful execution. The checker is intentionally limited and runtime checks remain active.</p></section>
+
+<section class="doc-section" id="examples"><div class="section-kicker">07 / LEARN BY READING</div><h2>Example programs</h2><div class="example-links"><a href="https://github.com/AswinVA26/ASHZ/blob/main/examples/hello.ashz" target="_blank" rel="noreferrer"><span>01</span><b>Hello world</b><small>First output</small><em>↗</em></a><a href="https://github.com/AswinVA26/ASHZ/blob/main/examples/basics.ashz" target="_blank" rel="noreferrer"><span>02</span><b>Basics</b><small>Variables and expressions</small><em>↗</em></a><a href="https://github.com/AswinVA26/ASHZ/blob/main/examples/control_flow.ashz" target="_blank" rel="noreferrer"><span>03</span><b>Control flow</b><small>Conditions and loops</small><em>↗</em></a><a href="https://github.com/AswinVA26/ASHZ/blob/main/examples/functions.ashz" target="_blank" rel="noreferrer"><span>04</span><b>Functions</b><small>Functions and recursion</small><em>↗</em></a><a href="https://github.com/AswinVA26/ASHZ/blob/main/examples/collections.ashz" target="_blank" rel="noreferrer"><span>05</span><b>Collections</b><small>Arrays and maps</small><em>↗</em></a><a href="https://github.com/AswinVA26/ASHZ/blob/main/examples/typed.ashz" target="_blank" rel="noreferrer"><span>06</span><b>Types</b><small>Optional annotations</small><em>↗</em></a></div></section>
+
+<section class="doc-section" id="limitations"><div class="section-kicker">08 / TRANSPARENCY</div><h2>Known limitations</h2><p>ASHZ does not currently provide classes, exceptions, async tasks, generic or union types, isolated module exports, a remote package registry, native compilation or production-grade HTTP hosting. The interpreter is a Python bootstrap implementation. The VM, static checker, package tooling and editor integration are experimental.</p><p>For complete semantics and current limitations, consult the <a href="https://github.com/AswinVA26/ASHZ/blob/main/docs/language-spec-v0.3.md" target="_blank" rel="noreferrer">experimental language specification</a>.</p></section>
+<div class="docs-next"><div><span>READY TO EXPLORE?</span><h2>Build with the community.</h2></div><a class="button button-primary" href="community.html">Contribute to ASHZ →</a></div>
+</main></div>
+<footer class="site-footer"><div class="footer-main"><a class="brand" href="index.html"><span class="brand-mark">A<span>/</span></span><span>ASHZ<small>PROGRAMMING LANGUAGE</small></span></a><p>An independent programming language,<br>developed in the open.</p><div class="footer-nav"><a href="index.html">Home</a><a href="community.html">Community</a><a href="https://github.com/AswinVA26/ASHZ" target="_blank" rel="noreferrer">GitHub ↗</a></div></div><div class="footer-bottom"><span>© <span data-year></span> ASHZ contributors · MIT License</span><span>ALPHA / DEVELOPER PREVIEW</span></div></footer>
+</body></html>

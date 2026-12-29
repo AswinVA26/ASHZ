@@ -104,7 +104,9 @@ Source → Lexer → Tokens → Parser → AST → (Tree-walking Interpreter or 
 
 ## Project governance and security
 
-See [contributing](CONTRIBUTING.md), [security policy](SECURITY.md), and the [v1.0 release checklist](docs/release-checklist.md) before proposing changes or reporting vulnerabilities. Do not use the experimental HTTP server as a public production service.
+See [contributing](CONTRIBUTING.md), [security policy](SECURITY.md), and the [v1.0 release checklist](docs/release-checklist.md) before proposing changes or reporting vulnerabilities. See the [Code of Conduct](CODE_OF_CONDUCT.md) for community expectations.
+
+The free [ASHZ developer website](https://aswinva26.github.io/ASHZ/) includes the project overview, getting-started guide, language basics, examples and community links. Website source and deployment instructions are in [`website/`](website/README.md); GitHub Pages deploys it from the `main` branch. Do not use the experimental HTTP server as a public production service.
 
 ## Roadmap and AI tooling
 See [web development guide](docs/web-development.md), [language specification](docs/language-spec-v0.3.md), [roadmap](docs/roadmap.md), [AI tooling plan](docs/ai-tooling.md), and [llms.txt](llms.txt).
