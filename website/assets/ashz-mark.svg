@@ -1,6 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
-<title id="title">ASHZ monogram</title>
-<path fill="#F4F2FF" d="M8 51.5 25.7 12h9.1L52 51.5H41.4L37.8 43H22.2l-3.7 8.5H8Zm18.1-16.7h8l-4-9.6-4 9.6Z"/>
-<path fill="#9C87FF" d="m38.1 12 17.8 39.5H45.3L27.5 12h10.6Z"/>
-<path fill="#17171B" d="M28.1 35.2h8.2l3.2 7.7H24.8l3.3-7.7Z"/>
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 200 200"
+     width="200"
+     height="200"
+     role="img"
+     aria-labelledby="ashz-title">
+
+  <title id="ashz-title">ASHZ Logo</title>
+
+  <rect width="200" height="200" rx="28" fill="#000000"/>
+
+  <!-- Purple left stroke -->
+  <path
+    fill="#9875F5"
+    d="M27 132 65 32H108L83 101H119L130 132H27Z"/>
+
+  <!-- White right stroke -->
+  <path
+    fill="#FFFFFF"
+    d="M110 32H132L174 151H132L101 65Z"/>
+
+  <!-- Lower white accent -->
+  <path
+    fill="#FFFFFF"
+    d="M23 140H69L63 153H18L23 140Z"/>
+
 </svg>
